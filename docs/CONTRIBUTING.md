@@ -25,7 +25,11 @@ Nothing you do can break the live site: every change is reviewed first.
 
 Forgot your password? Ask the owner to reset it. You'll get a new temporary password.
 
-You can change your display name (it appears in the change history) under **Settings → Account**.
+### Your name in the credits
+
+Every note ends with a **Credits** box: "Created by …" for the person who wrote it, and
+"Edited by …" for everyone who improved it later. You're added automatically when your change is
+published, under your **display name**. Set it to the name you want credited under **Settings → Account**.
 
 ## 2. Writing a new note
 

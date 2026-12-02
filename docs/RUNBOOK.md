@@ -53,6 +53,19 @@ Push directly to `main` (you're on the ruleset bypass list), or use a branch and
 | Edit a hub or the home page | Edit `content/<folder>/index.md` or `content/index.md`. These are hidden from the CMS. |
 | Add a domain | 1) Create `content/NN-Domain-Name/index.md` (hub). 2) Copy a collection block in `static-root/admin/config.yml`, then change `name`, `label`, `folder` and `preview_path`. 3) Link the hub from `content/index.md`. |
 
+## 3a. Credits
+
+The Vercel build runs `scripts/credits.mjs` first. It reads Git history and appends a **Credits** callout
+to every note: "Created by" the author of the commit that added the note, and "Edited by" everyone
+else who authored or co-authored a change. Bots and AI assistants are excluded. Nothing is committed back.
+
+| Task | How |
+|------|-----|
+| Preview credits locally | `node scripts/credits.mjs` (dry run, changes nothing) |
+| Credit someone else, e.g. the original author of an imported note | Add `credits: [Original Author, Another Person]` to the note's front matter. The first name is "Created by". |
+| An Editor's name is wrong | They fix their display name in **/admin → Settings → Account**. It applies to future changes. |
+| Merging a PR | Keep the `Co-authored-by:` lines GitHub adds to the squash commit message. They're how Editors get credited. |
+
 ## 4. Bulk import (Gemini or other AI)
 
 1. Ask the AI for notes that follow the template exactly. You can use this prompt:

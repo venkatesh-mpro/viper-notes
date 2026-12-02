@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | 🔒 **FROZEN — v1.2** (changes only via §15 Change Control) |
+| **Status** | 🔒 **FROZEN — v1.3** (changes only via §15 Change Control) |
 | **Frozen on** | 2026-12-01 |
 | **Owner / sole approver** | GitHub `@venkatesh-mpro` ("Owner") |
 | **Public URL** | `https://viper-notes.vercel.app` |
@@ -145,7 +145,7 @@ sequenceDiagram
 | ID | Decision | Rationale / Consequence |
 |----|----------|-------------------------|
 | **AD-01** | **Quartz v5** is the static engine, configured in `quartz.config.yaml`. The Quartz version is pinned in `package.json`. | It ships Obsidian-style features out of the box. Pinning avoids breakage from upstream changes in v5. |
-| **AD-02** | **Vercel Hobby** hosts the site. Production comes from `main` only, and every other branch gets a preview deployment. Build command: `npx quartz plugin install && npx quartz build && cp -r static-root/. public/`. Output directory: `public`. `vercel.json`: `{"cleanUrls": true}`. Node ≥ 22.22 is pinned through `engines`. | Free hosting and CDN. A failed production build leaves the last good deployment live. |
+| **AD-02** | **Vercel Hobby** hosts the site. Production comes from `main` only, and every other branch gets a preview deployment. Build command: `node scripts/credits.mjs && npx quartz plugin install && npx quartz build && cp -r static-root/. public/`. Output directory: `public`. `vercel.json`: `{"cleanUrls": true}`. Node ≥ 22.22 is pinned through `engines`. | Free hosting and CDN. A failed production build leaves the last good deployment live. |
 | **AD-03** | The domain is the default **`viper-notes.vercel.app`**. There is no custom domain. | It costs nothing and needs no DNS. The Vercel project name sets the subdomain. |
 | **AD-04** | One **public** GitHub repo is the only source of truth. All content is plain Markdown under `content/`. | Content is public anyway. A public repo is transparent, lets anyone clone it (which adds resilience), and still opens in Obsidian locally. Pending drafts are visible as PRs on GitHub, which is acceptable. |
 | **AD-05** | **Sveltia CMS** runs at `/admin` with `publish_mode: editorial_workflow`. Every save creates or updates a branch `cms/<collection>/<slug>` and a PR, and status is tracked through labels (Draft / In Review / Ready). | This meets the draft → review → publish requirement natively, without custom code. |
@@ -161,6 +161,7 @@ sequenceDiagram
 | **AD-15** | **Who sees what preview.** Vercel previews stay behind Vercel's default Deployment Protection, so only the Owner can open them. Editors use the CMS's built-in preview pane. | Unreviewed content never gets a public URL. |
 | **AD-16** | **Review feedback** goes through Additions comments inside the CMS. Owner notifications come through GitHub notifications on new PRs. | Editors have no GitHub access, so the CMS is where they see feedback. |
 | **AD-17** | **Admin-only build lint.** A lightweight CI check (front matter present, template headings present) runs on PRs. It is advisory in v1. | Catches malformed AI or bulk notes early, without blocking v1. |
+| **AD-18** | **Contributor credits are generated from Git history at build time** (`scripts/credits.mjs`, first step of the Vercel build). Every note ends with a Credits callout: "Created by" the author of the commit that added the file (renames followed) and "Edited by" everyone else who authored or co-authored a change. Bots and AI assistants are excluded, only display names are shown (never emails), and names are sanitized. A `credits:` list in front matter overrides the result (for example, for imported notes). If no author is found, it says "Written by the Viper Notes community". | Credit happens automatically, with nothing for Editors to remember and nothing to fake by hand. Git already records who made each change, because CMS saves are committed under the Editor's display name. |
 
 ---
 
@@ -283,6 +284,7 @@ How the system behaves in each situation. *Verify* marks behaviour to confirm du
 | F-24 | The Owner or Gemini can bulk-add `.md` files through a branch and PR (recommended) or a direct push. |
 | F-25 | Any change can be recovered from Git history. The repo can be downloaded as a `.zip`. |
 | F-26 | An advisory CI lint checks front matter and template headings on PRs. |
+| F-27 | Every note page ends with credits: who created it and who edited it, generated from Git history, with a front matter override (AD-18). |
 
 ---
 
@@ -381,7 +383,7 @@ flowchart LR
 |------|-------|
 | Vercel project name | `viper-notes` (sets `viper-notes.vercel.app`) |
 | Framework preset | Other |
-| Build command | `npx quartz plugin install && npx quartz build && cp -r static-root/. public/` |
+| Build command | `node scripts/credits.mjs && npx quartz plugin install && npx quartz build && cp -r static-root/. public/` |
 | Output directory | `public` |
 | Node.js | ≥ 22.22 (`engines` in `package.json`, and the Vercel Node setting to match) |
 | Production branch | `main` |
@@ -428,6 +430,7 @@ flowchart LR
 - [ ] An uploaded image lands in `content/assets/` as `.webp` and renders after the merge.
 - [ ] A bulk `.md` import through a PR passes the preview check and publishes after the merge.
 - [x] `docs/CONTRIBUTING.md` and `docs/RUNBOOK.md` are written.
+- [ ] A note created by an Editor shows "Created by <Editor name>" after merging. Later edits by others appear under "Edited by".
 
 ---
 
@@ -457,6 +460,7 @@ These don't change the scope. They are configuration details to confirm against 
 | ✅ WebP conversion: `media_libraries.all.transformations.raster_image.format: webp` | M3 |
 | ✅ Commit author: Additions' default is "the person who made the change" (their Name and email) (F-19) | M4 |
 | Hub-hiding filter (`date` pattern) behaves as intended in the live CMS | M4 |
+| After a squash merge, the Editor is still credited (as commit author or `Co-authored-by`). If not, switch the allowed merge method to rebase. | M4 |
 | ✅ The Vercel build works (dates and other plugins load fine on Linux) | M2 |
 
 ---
@@ -479,3 +483,4 @@ These don't change the scope. They are configuration details to confirm against 
 | v1.1 | 2026-12-02 | Refinements from the current Sveltia docs (M3/M4). AD-06: Additions roles can't block publish or delete, so it's done per collection. AD-08: CMS Publish turned off; Owner merges only on GitHub. AD-09: hubs hidden from the CMS. §10: Additions deployed with the Deploy button; Sveltia CMS loaded unpinned (v5.1.0). §14 updated. The intent of the scope is unchanged. |
 | v1.2 | 2026-12-02 | §10: Additions deployed with Wrangler from `additions/` instead of the Deploy button. Admin secret and admin login kept in the local gitignored `.env` (Owner's request); the secret is synced to Cloudflare, never to Vercel or the public build. |
 | v1.2.1 | 2026-12-02 | M5 delivered: content lint (`scripts/lint-notes.mjs` + workflow), Editor guide, Owner runbook, README. §9.1 layout matches the repo. Verified acceptance criteria ticked. No scope change. |
+| v1.3 | 2026-12-02 | Contributor credits at the end of every note (Owner's request): AD-18, F-27, a new acceptance criterion, and `node scripts/credits.mjs` added to the build command (AD-02, §10). |
