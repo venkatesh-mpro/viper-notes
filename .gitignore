@@ -15,3 +15,9 @@ quartz/cli/tui/dist/
 
 # Local tooling
 .codebase-memory/
+
+# Local secrets (never commit)
+.env
+.env.*
+!.env.example
+.dev.vars

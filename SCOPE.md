@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | 🔒 **FROZEN — v1.1** (changes only via §15 Change Control) |
+| **Status** | 🔒 **FROZEN — v1.2** (changes only via §15 Change Control) |
 | **Frozen on** | 2026-12-01 |
 | **Owner / sole approver** | GitHub `@venkatesh-mpro` ("Owner") |
 | **Public URL** | `https://viper-notes.vercel.app` |
@@ -381,7 +381,7 @@ flowchart LR
 | Node.js | ≥ 22.22 (`engines` in `package.json`, and the Vercel Node setting to match) |
 | Production branch | `main` |
 | Preview deployments | All other branches. Deployment Protection is on (Owner-only). |
-| Additions | Deployed with Cloudflare's **Deploy button**, which creates a private config repo in the Owner's GitHub, a Worker + Durable Object (SQLite), and the `ADMIN_SECRET` secret. Updates arrive as Dependabot PRs on that config repo. The `/admin` setup wizard then creates the first admin and a GitHub App installed on this repo only. |
+| Additions | Deployed from this repo's `additions/` folder with Wrangler (`npm run deploy`) to the Worker `https://sveltia-cms-additions.viper-notes-additions.workers.dev`, with a Durable Object (SQLite). `ADMIN_SECRET` is synced from the gitignored local `.env` with `npm run secret`, never through Vercel. The `/admin` setup wizard creates the first admin (credentials kept in `.env`) and a GitHub App installed on this repo only. Updates: bump `@sveltia/cms-additions` and redeploy. |
 | Sveltia CMS version | Loaded unpinned from unpkg (latest; v5.1.0 on 2026-12-02), as the Sveltia docs recommend. Additions needs ≥ v0.271.0. |
 | GitHub ruleset (`main`) | Require PR, require CODEOWNERS review, require the Vercel status check, block force-push and deletion. Bypass: Owner only. |
 | Merge settings | Squash merge used by the Owner. Delete the branch after merging. |
@@ -472,3 +472,4 @@ These don't change the scope. They are configuration details to confirm against 
 | **v1.0** | 2026-12-01 | **Frozen.** Owner-provisioned accounts. Editorial workflow with Owner-only approval enforced through the GitHub ruleset and CODEOWNERS. Viewer role dropped. Default `vercel.app` domain. Separate backups dropped (Git is the backup). Owner-only structural changes. Static-root copy step. Scenario catalogue added. Component facts verified against current docs (Quartz v5.4.2; Sveltia CMS editorial workflow; Sveltia CMS Additions). |
 | v1.0.1 | 2026-12-02 | Identifiers filled in: app `viper-notes`, Owner `@venkatesh-mpro` (no scope change). |
 | v1.1 | 2026-12-02 | Refinements from the current Sveltia docs (M3/M4). AD-06: Additions roles can't block publish or delete, so it's done per collection. AD-08: CMS Publish turned off; Owner merges only on GitHub. AD-09: hubs hidden from the CMS. §10: Additions deployed with the Deploy button; Sveltia CMS loaded unpinned (v5.1.0). §14 updated. The intent of the scope is unchanged. |
+| v1.2 | 2026-12-02 | §10: Additions deployed with Wrangler from `additions/` instead of the Deploy button. Admin secret and admin login kept in the local gitignored `.env` (Owner's request); the secret is synced to Cloudflare, never to Vercel or the public build. |

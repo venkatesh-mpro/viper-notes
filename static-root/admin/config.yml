@@ -12,9 +12,10 @@ backend:
   name: github
   repo: venkatesh-mpro/viper-notes
   branch: main
-  # Until Sveltia CMS Additions is deployed (M4), only the Owner can sign in, using a
-  # fine-grained GitHub token. M4 replaces this with `auth_type: additions` + `base_url`.
-  auth_methods: [token]
+  # Username/password sign-in, roles, entry locks and comments via Sveltia CMS Additions
+  # (Cloudflare Worker, see additions/). No secrets here — this file is public.
+  auth_type: additions
+  base_url: https://sveltia-cms-additions.viper-notes-additions.workers.dev
   squash_merges: true
 
 site_url: https://viper-notes.vercel.app

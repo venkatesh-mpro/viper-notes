@@ -1,0 +1,20 @@
+{
+  "name": "viper-notes-additions",
+  "version": "1.0.0",
+  "private": true,
+  "description": "Sveltia CMS Additions (login, roles, locks, comments) for Viper Notes, on Cloudflare Workers",
+  "license": "MIT",
+  "type": "module",
+  "scripts": {
+    "login": "wrangler login",
+    "deploy": "wrangler deploy",
+    "secret": "node push-secret.mjs",
+    "dev": "wrangler dev"
+  },
+  "dependencies": {
+    "@sveltia/cms-additions": "1.0.2"
+  },
+  "devDependencies": {
+    "wrangler": "4.166.0"
+  }
+}
