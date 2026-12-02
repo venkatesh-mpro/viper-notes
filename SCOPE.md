@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | 🔒 **FROZEN — v1.0** (changes only via §15 Change Control) |
+| **Status** | 🔒 **FROZEN — v1.1** (changes only via §15 Change Control) |
 | **Frozen on** | 2026-12-01 |
 | **Owner / sole approver** | GitHub `@venkatesh-mpro` ("Owner") |
 | **Public URL** | `https://viper-notes.vercel.app` |
@@ -149,10 +149,10 @@ sequenceDiagram
 | **AD-03** | The domain is the default **`viper-notes.vercel.app`**. There is no custom domain. | It costs nothing and needs no DNS. The Vercel project name sets the subdomain. |
 | **AD-04** | One **public** GitHub repo is the only source of truth. All content is plain Markdown under `content/`. | Content is public anyway. A public repo is transparent, lets anyone clone it (which adds resilience), and still opens in Obsidian locally. Pending drafts are visible as PRs on GitHub, which is acceptable. |
 | **AD-05** | **Sveltia CMS** runs at `/admin` with `publish_mode: editorial_workflow`. Every save creates or updates a branch `cms/<collection>/<slug>` and a PR, and status is tracked through labels (Draft / In Review / Ready). | This meets the draft → review → publish requirement natively, without custom code. |
-| **AD-06** | **Sveltia CMS Additions** handles identity. The Owner creates Editor accounts (username + password). There is no self-signup. Only the roles `admin` (Owner) and `editor` are used. | Editors need no GitHub account. Roles, locks, and comments come built in. |
+| **AD-06** | **Sveltia CMS Additions** handles identity. The Owner creates Editor accounts (username + password) under **Administration → Users**. There is no self-signup. Only the roles `admin` (Owner) and `editor` are used. Additions' `editor` role can publish and delete by design, so those actions are blocked per collection instead (`publish: false`, `delete: false`), on top of the GitHub gate (AD-07). | Editors need no GitHub account. Roles, locks, and comments come built in. |
 | **AD-07** | **The approval gate is enforced at GitHub, not only in the CMS.** A ruleset on `main` requires a PR, requires a CODEOWNERS approval (CODEOWNERS: `* @venkatesh-mpro`), requires the Vercel preview check to pass, and blocks force-push and branch deletion. Only the Owner is on the bypass list. The Additions GitHub App is **not** on it. | Defense in depth: a misconfigured CMS role, a compromised Editor account, or an external PR still can't change the live site without the Owner's approval. |
-| **AD-08** | **The Owner merges on GitHub with squash merge.** Merging with Publish in the CMS is allowed only after the GitHub approval, and must be verified to work in M3. | Each note change becomes one clean commit, which is easy to revert. |
-| **AD-09** | **The Owner owns the structure.** Editors create and edit notes only inside existing domain collections. Hub `index.md` files, new domains, deletions, renames, and moves are Owner-only, configured in the CMS and backed by the review gate. Quartz's automatic folder listings show new notes without editing the hubs. | This prevents merge conflicts on shared hub files and stops wikilinks breaking through renames. |
+| **AD-08** | **The Owner merges only on GitHub, with squash merge.** CMS Publish is turned off for everyone (`publish: false` on every collection). Editors can still move drafts through Draft → In Review → Ready. `squash_merges: true` is also set. | One place to publish, with the diff and preview in front of you. Each note change becomes one clean commit, which is easy to revert. |
+| **AD-09** | **The Owner owns the structure.** Editors create and edit notes only inside existing domain collections. Hub `index.md` files don't appear in the CMS: collections filter on the `date` field, which notes have and hubs don't. New domains, deletions, renames, and moves are Owner-only, done through Git and backed by the review gate. Quartz's automatic folder listings show new notes without editing the hubs. | This prevents merge conflicts on shared hub files and stops wikilinks breaking through renames. |
 | **AD-10** | **A note's slug (filename) is fixed when it's created.** Titles can be edited. Old names are kept with the `aliases` front matter. | Wikilinks and URLs stay stable. |
 | **AD-11** | **Media policy:** Mermaid comes first for diagrams. Unavoidable images go in `content/assets/` as `.webp`, using Sveltia's upload transformation where available, with a cap of about 500 KB per file. External or Google Drive hotlinks are not allowed. | Keeps the repo small and fast, and avoids hotlink and embed failures. |
 | **AD-12** | **AI bulk import:** the recommended path is a branch, then a PR, then the Vercel preview check, then a merge. The Owner may still push directly to `main` (bypass) for trivial fixes. | Bulk notes get a build check before they go live. |
@@ -381,7 +381,8 @@ flowchart LR
 | Node.js | ≥ 22.22 (`engines` in `package.json`, and the Vercel Node setting to match) |
 | Production branch | `main` |
 | Preview deployments | All other branches. Deployment Protection is on (Owner-only). |
-| Additions | Deployed with its setup wizard to a Cloudflare Worker + Durable Object. The wizard creates a GitHub App installed on this repo only. |
+| Additions | Deployed with Cloudflare's **Deploy button**, which creates a private config repo in the Owner's GitHub, a Worker + Durable Object (SQLite), and the `ADMIN_SECRET` secret. Updates arrive as Dependabot PRs on that config repo. The `/admin` setup wizard then creates the first admin and a GitHub App installed on this repo only. |
+| Sveltia CMS version | Loaded unpinned from unpkg (latest; v5.1.0 on 2026-12-02), as the Sveltia docs recommend. Additions needs ≥ v0.271.0. |
 | GitHub ruleset (`main`) | Require PR, require CODEOWNERS review, require the Vercel status check, block force-push and deletion. Bypass: Owner only. |
 | Merge settings | Squash merge used by the Owner. Delete the branch after merging. |
 
@@ -443,13 +444,15 @@ These don't change the scope. They are configuration details to confirm against 
 
 | Item | Milestone |
 |------|-----------|
-| The exact `admin/config.yml` keys for `auth_type: additions` (see sveltiacms.app/docs/additions/setup) | M4 |
-| Whether the Additions `editor` role can be stopped from publishing and deleting in the CMS. If it can't, the GitHub gate (AD-07) still enforces this. | M4 |
-| Whether Sveltia's Publish (merge through the API) works under the `main` ruleset once the Owner has approved, and whether the CMS picks up merges made on GitHub | M3/M4 |
-| One unpublished draft per entry, and unsaved backups kept in the browser (S11, S19) | M3 |
-| The name of Sveltia's option for converting uploaded images to `.webp` | M3 |
-| How commits are attributed to Additions users (F-19) | M4 |
-| That the Vercel Node runtime satisfies ≥ 22.22 | M2 |
+| ✅ `auth_type: additions` + `base_url` (Worker URL) in `backend` | M4 |
+| ✅ The Additions `editor` role can't be restricted by role. Resolved by per-collection `publish: false` / `delete: false` (AD-06, AD-08). | M4 |
+| ✅ CMS Publish is turned off, so merges happen only on GitHub (AD-08) | M3 |
+| Whether the CMS shows a draft as published after it's merged on GitHub | M4 |
+| One unpublished draft per entry, and unsaved backups kept in the browser (S11, S19) | M4 |
+| ✅ WebP conversion: `media_libraries.all.transformations.raster_image.format: webp` | M3 |
+| ✅ Commit author: Additions' default is "the person who made the change" (their Name and email) (F-19) | M4 |
+| Hub-hiding filter (`date` pattern) behaves as intended in the live CMS | M4 |
+| ✅ The Vercel build works (dates and other plugins load fine on Linux) | M2 |
 
 ---
 
@@ -468,3 +471,4 @@ These don't change the scope. They are configuration details to confirm against 
 | v0.1 | 2026-12-01 | Initial draft from requirement screenshots |
 | **v1.0** | 2026-12-01 | **Frozen.** Owner-provisioned accounts. Editorial workflow with Owner-only approval enforced through the GitHub ruleset and CODEOWNERS. Viewer role dropped. Default `vercel.app` domain. Separate backups dropped (Git is the backup). Owner-only structural changes. Static-root copy step. Scenario catalogue added. Component facts verified against current docs (Quartz v5.4.2; Sveltia CMS editorial workflow; Sveltia CMS Additions). |
 | v1.0.1 | 2026-12-02 | Identifiers filled in: app `viper-notes`, Owner `@venkatesh-mpro` (no scope change). |
+| v1.1 | 2026-12-02 | Refinements from the current Sveltia docs (M3/M4). AD-06: Additions roles can't block publish or delete, so it's done per collection. AD-08: CMS Publish turned off; Owner merges only on GitHub. AD-09: hubs hidden from the CMS. §10: Additions deployed with the Deploy button; Sveltia CMS loaded unpinned (v5.1.0). §14 updated. The intent of the scope is unchanged. |

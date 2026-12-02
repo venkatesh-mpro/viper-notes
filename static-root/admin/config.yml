@@ -1,0 +1,158 @@
+# yaml-language-server: $schema=https://unpkg.com/@sveltia/cms/schema/sveltia-cms.json
+#
+# Viper Notes — Sveltia CMS configuration (see SCOPE.md §6, §8.2)
+#
+# Review gate:
+#   - Every save creates a `cms/<collection>/<slug>` branch + pull request.
+#   - `publish: false` hides Publish for everyone in the CMS; the Owner merges on GitHub.
+#   - `delete: false` blocks deletion; deletes/renames/moves are Owner-only via Git.
+#   - Hub `index.md` files are hidden from the CMS (they have no `date`, see `filter`).
+
+backend:
+  name: github
+  repo: venkatesh-mpro/viper-notes
+  branch: main
+  # Until Sveltia CMS Additions is deployed (M4), only the Owner can sign in, using a
+  # fine-grained GitHub token. M4 replaces this with `auth_type: additions` + `base_url`.
+  auth_methods: [token]
+  squash_merges: true
+
+site_url: https://viper-notes.vercel.app
+app_title: Viper Notes Admin
+
+publish_mode: editorial_workflow
+
+slug:
+  encoding: ascii
+  clean_accents: true
+  sanitize_replacement: "-"
+  lowercase: true
+
+media_folder: /content/assets
+public_folder: /assets
+media_libraries:
+  all:
+    slugify_filename: true
+    max_file_size: 5242880 # 5 MB before conversion
+    transformations:
+      raster_image:
+        format: webp
+        quality: 80
+        width: 1600
+        height: 1600
+      svg:
+        optimize: true
+
+collections:
+  - name: interview-cheat-sheets
+    label: Interview Cheat Sheets
+    label_singular: Cheat Sheet
+    description: Frameworks and quick-recall sheets for the interview itself.
+    icon: bolt
+    folder: content/00-Interview-Cheat-Sheets
+    filter: &notes_only { field: date, pattern: '\d{4}' }
+    create: true
+    delete: false
+    publish: false
+    slug: &fixed_slug
+      template: "{{slug}}"
+      editable: [create]
+    summary: "{{title}}"
+    sortable_fields: [title, date]
+    preview_path: /00-interview-cheat-sheets/{{slug}}
+    fields: &note_fields
+      - name: title
+        label: Title
+        widget: string
+        hint: The topic, e.g. "Consistent Hashing". The file name is set from this on first save and never changes.
+      - name: tags
+        label: Tags
+        widget: list
+        required: false
+        hint: Domain first, then subtopics, e.g. system-design, caching
+      - name: aliases
+        label: Aliases
+        widget: list
+        required: false
+        hint: Other names people might search for or link to.
+      - name: date
+        label: Date
+        widget: datetime
+        type: date
+        picker_utc: true
+        default: "{{now}}"
+      - name: body
+        label: Note
+        widget: markdown
+        default: |
+          ## TL;DR
+          2–4 lines an interviewee can recite.
+
+          ## Trade-offs
+          | Option | Pros | Cons | When to use |
+          |--------|------|------|-------------|
+          |  |  |  |  |
+
+          ## Diagram
+          ```mermaid
+          flowchart LR
+            A --> B
+          ```
+
+          ## Bottlenecks
+          - Scaling limits and failure modes.
+
+          ## Curveball Q&A
+          **Q:** A tricky follow-up question.
+          **A:** The answer.
+
+          ## Related
+          - [[Other Note]] · [[Another Domain Note]]
+
+  - name: system-design
+    label: System Design
+    label_singular: System Design Note
+    description: Building blocks and patterns for designing large-scale systems.
+    icon: hub
+    folder: content/01-System-Design
+    filter: *notes_only
+    create: true
+    delete: false
+    publish: false
+    slug: *fixed_slug
+    summary: "{{title}}"
+    sortable_fields: [title, date]
+    preview_path: /01-system-design/{{slug}}
+    fields: *note_fields
+
+  - name: cloud-and-devops
+    label: Cloud & DevOps
+    label_singular: Cloud & DevOps Note
+    description: Deployment, infrastructure, reliability, and operations.
+    icon: cloud
+    folder: content/02-Cloud-and-DevOps
+    filter: *notes_only
+    create: true
+    delete: false
+    publish: false
+    slug: *fixed_slug
+    summary: "{{title}}"
+    sortable_fields: [title, date]
+    preview_path: /02-cloud-and-devops/{{slug}}
+    fields: *note_fields
+
+  - name: databases-and-storage
+    label: Databases & Storage
+    label_singular: Databases & Storage Note
+    description: Data modeling, scaling, consistency, and storage engines.
+    icon: database
+    folder: content/03-Databases-and-Storage
+    filter: *notes_only
+    create: true
+    delete: false
+    publish: false
+    slug: *fixed_slug
+    summary: "{{title}}"
+    sortable_fields: [title, date]
+    preview_path: /03-databases-and-storage/{{slug}}
+    fields: *note_fields
