@@ -302,21 +302,26 @@ How the system behaves in each situation. *Verify* marks behaviour to confirm du
 │   │   └── index.md
 │   ├── 03-Databases-and-Storage/
 │   │   └── index.md
-│   └── assets/                          # .webp media only
+│   ├── assets/                          # .webp media only
+│   └── templates/interview-note.md      # Obsidian template (not published)
 ├── static-root/                         # Copied into public/ after the build
 │   ├── admin/
 │   │   ├── index.html                   # Sveltia CMS loader
 │   │   └── config.yml                   # Backend, editorial workflow, collections, media
 │   └── robots.txt                       # Disallow: /admin
+├── additions/                           # Sveltia CMS Additions Worker config (Wrangler)
+├── scripts/lint-notes.mjs               # Advisory content lint (local + CI)
 ├── .github/
 │   ├── CODEOWNERS                       # * @venkatesh-mpro
-│   └── workflows/lint.yml               # Advisory front-matter/template lint
-├── docs/
+│   └── workflows/lint.yml               # Runs the lint on PRs that touch content/
+├── docs/                                # Quartz's own docs (upstream) plus:
 │   ├── CONTRIBUTING.md                  # Editor guide (non-technical)
 │   └── RUNBOOK.md                       # Owner operations
+├── .env.example                         # Keys for the local, gitignored .env
 ├── quartz.config.yaml
-├── vercel.json                          # {"cleanUrls": true}
-├── package.json                         # Pinned Quartz, engines.node >= 22.22
+├── vercel.json                          # Build command, output dir, cleanUrls
+├── package.json                         # Quartz 5.4.2, engines.node >= 22.22
+├── README.md
 └── SCOPE.md
 ```
 
@@ -407,11 +412,11 @@ flowchart LR
 
 ## 12. Acceptance Criteria (v1 Done)
 
-- [ ] `https://viper-notes.vercel.app` is live and readable without login.
-- [ ] The four domain hubs exist, each with at least one sample note that follows the template.
-- [ ] Wikilinks, backlinks, hover previews, search, Mermaid, local and global graph, and clean URLs all work on the live site.
-- [ ] `robots.txt` disallows `/admin`. The sitemap is generated.
-- [ ] The Owner creates a test Editor account. That Editor signs in at `/admin` with no GitHub account.
+- [x] `https://viper-notes.vercel.app` is live and readable without login.
+- [x] The four domain hubs exist, each with at least one sample note that follows the template.
+- [x] Wikilinks, backlinks, hover previews, search, Mermaid, local and global graph, and clean URLs all work on the live site.
+- [x] `robots.txt` disallows `/admin`. The sitemap is generated.
+- [x] The Owner creates a test Editor account. That Editor signs in at `/admin` with no GitHub account.
 - [ ] The Editor creates a note → a `cms/...` branch and PR appear, labelled Draft, and a preview build runs.
 - [ ] The Editor moves the note to In Review → the Owner gets a GitHub notification.
 - [ ] The Owner comments in the CMS → the Editor sees the comment, fixes the note, and resubmits.
@@ -422,7 +427,7 @@ flowchart LR
 - [ ] Two Editors open the same entry → the second sees it as locked.
 - [ ] An uploaded image lands in `content/assets/` as `.webp` and renders after the merge.
 - [ ] A bulk `.md` import through a PR passes the preview check and publishes after the merge.
-- [ ] `docs/CONTRIBUTING.md` and `docs/RUNBOOK.md` are written.
+- [x] `docs/CONTRIBUTING.md` and `docs/RUNBOOK.md` are written.
 
 ---
 
@@ -473,3 +478,4 @@ These don't change the scope. They are configuration details to confirm against 
 | v1.0.1 | 2026-12-02 | Identifiers filled in: app `viper-notes`, Owner `@venkatesh-mpro` (no scope change). |
 | v1.1 | 2026-12-02 | Refinements from the current Sveltia docs (M3/M4). AD-06: Additions roles can't block publish or delete, so it's done per collection. AD-08: CMS Publish turned off; Owner merges only on GitHub. AD-09: hubs hidden from the CMS. §10: Additions deployed with the Deploy button; Sveltia CMS loaded unpinned (v5.1.0). §14 updated. The intent of the scope is unchanged. |
 | v1.2 | 2026-12-02 | §10: Additions deployed with Wrangler from `additions/` instead of the Deploy button. Admin secret and admin login kept in the local gitignored `.env` (Owner's request); the secret is synced to Cloudflare, never to Vercel or the public build. |
+| v1.2.1 | 2026-12-02 | M5 delivered: content lint (`scripts/lint-notes.mjs` + workflow), Editor guide, Owner runbook, README. §9.1 layout matches the repo. Verified acceptance criteria ticked. No scope change. |

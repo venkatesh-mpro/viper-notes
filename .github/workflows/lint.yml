@@ -1,0 +1,23 @@
+# Advisory content lint (SCOPE.md AD-17). Findings appear as warnings on the PR;
+# the job never fails, so it doesn't block merging. The required check is Vercel.
+name: Content lint
+
+on:
+  pull_request:
+    paths:
+      - "content/**"
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+jobs:
+  lint:
+    runs-on: ubuntu-latest
+    steps:
+      - uses: actions/checkout@v4
+      - uses: actions/setup-node@v4
+        with:
+          node-version: 22
+      - name: Lint notes and assets
+        run: node scripts/lint-notes.mjs

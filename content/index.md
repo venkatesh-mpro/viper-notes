@@ -24,3 +24,4 @@ Each note follows the same layout so you always know where to look:
 ## Contributing
 
 Editors sign in at [`/admin`](/admin/). Every change is reviewed before it goes live.
+New editors: start with the [Editor Guide](https://github.com/venkatesh-mpro/viper-notes/blob/main/docs/CONTRIBUTING.md).
