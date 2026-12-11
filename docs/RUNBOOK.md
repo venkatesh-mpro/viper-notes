@@ -121,7 +121,7 @@ private key → upload it in **/admin → Administration → GitHub → Upload P
 | Task | How |
 |------|-----|
 | Upgrade Quartz | `npx quartz upgrade` locally → `npx quartz build --serve` to check → commit → push. If `README.md`, `.github/` or `docs/` conflict, keep **our** version. |
-| Local preview | `npx quartz build --serve`. On this Windows PC two plugins (dates, LaTeX) are blocked by Smart App Control. Vercel isn't affected, or use WSL. |
+| Local preview | `npx quartz build --serve`. On this Windows PC two plugins (dates, LaTeX) are blocked by Smart App Control. Vercel isn't affected, or use WSL. The question cards (local plugin `plugins/qa-cards`) need a symlink in `.quartz/plugins/`: on Windows turn on **Settings → System → For developers → Developer Mode**, or the local build skips the cards (`EPERM ... symlink`). Vercel builds on Linux and isn't affected. |
 | Bad change went live | Revert the merge commit on GitHub (**Revert** button on the merged PR), or use Vercel → Deployments → previous deployment → **Instant Rollback**. |
 | Build failed | Vercel keeps the last good deployment live. Open the failed deployment's log in Vercel. |
 | Question shows as a plain bullet, not a card | It needs a bold title line with **both** `**Interview Reference:**` and `**Deep Dive:**` sub-bullets, indented with ordinary spaces. `node scripts/lint-notes.mjs` names the question. The card logic is in `plugins/qa-cards/dist/index.js` (local Quartz plugin, plain JS, no build step; tests in `scripts/test/qa-cards.test.mjs`). |
