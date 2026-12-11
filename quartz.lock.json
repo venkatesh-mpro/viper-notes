@@ -7,6 +7,12 @@
       "integrity": "sha512-eYchqgu+yzin0ybp3ssP+B7xFvhhb0z+yfMoF/BGctIFCaD+2ZOSuaiiSxJZRcSPmwx9HOVBz7KQKYA1GwpT2A==",
       "resolved": "https://registry.npmjs.org/@quartz-community/obsidian-plugin-excalidraw/-/obsidian-plugin-excalidraw-1.1.4.tgz",
       "installedAt": "2026-12-02T07:31:16.276Z"
+    },
+    "qa-cards": {
+      "source": "./plugins/qa-cards",
+      "resolved": "D:\\VS\\notes\\plugins\\qa-cards",
+      "commit": "local",
+      "installedAt": "2026-12-11T20:15:12.461Z"
     }
   }
 }
