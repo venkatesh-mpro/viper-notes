@@ -121,6 +121,7 @@ private key → upload it in **/admin → Administration → GitHub → Upload P
 | Local preview | `npx quartz build --serve`. On this Windows PC two plugins (dates, LaTeX) are blocked by Smart App Control. Vercel isn't affected, or use WSL. |
 | Bad change went live | Revert the merge commit on GitHub (**Revert** button on the merged PR), or use Vercel → Deployments → previous deployment → **Instant Rollback**. |
 | Build failed | Vercel keeps the last good deployment live. Open the failed deployment's log in Vercel. |
+| CMS can't load or save (GitHub proxy) | Vercel → the production deployment → **Logs**, filter on `/api/github`. A `403` means the CMS called a GitHub path the proxy doesn't allow: add it to `ALLOWED_PATHS` in `api/github.js`. To bypass the proxy at once, delete the `api_root` line from `static-root/admin/config.yml` and merge (SCOPE.md AD-19). |
 
 ## 7. Monthly checklist
 

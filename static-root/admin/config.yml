@@ -17,6 +17,9 @@ backend:
   auth_type: additions
   base_url: https://sveltia-cms-additions.viper-notes-additions.workers.dev
   squash_merges: true
+  # Send every GitHub call through our own Vercel function (api/github.js, SCOPE.md AD-19)
+  # instead of straight from the browser to api.github.com. To roll back, delete this line.
+  api_root: https://viper-notes.vercel.app/gh/api/v3
 
 site_url: https://viper-notes.vercel.app
 app_title: Viper Notes Admin

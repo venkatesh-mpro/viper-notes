@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | 🔒 **FROZEN — v1.3** (changes only via §15 Change Control) |
+| **Status** | 🔒 **FROZEN — v1.4** (changes only via §15 Change Control) |
 | **Frozen on** | 2026-12-01 |
 | **Owner / sole approver** | GitHub `@venkatesh-mpro` ("Owner") |
 | **Public URL** | `https://viper-notes.vercel.app` |
@@ -89,6 +89,7 @@ A public **Interview Preparation & Engineering Wiki** that works like an Obsidia
 | Editor UI | **Sveltia CMS** (≥ v0.271.0), static app at `/admin`, `publish_mode: editorial_workflow` | Markdown editing, media upload, Draft/In Review/Ready board, creating branches and PRs |
 | Identity & collaboration | **Sveltia CMS Additions** (repo `sveltia/sveltia-cms-additions`), a Cloudflare Worker + Durable Object, with its own GitHub App created by the setup wizard | Username/password sign-in, roles, real-time WebSocket entry locks, comments, commits on behalf of users who have no GitHub account |
 | Storage | **GitHub repo** (public) | `content/` holds the `.md` notes and `.webp` media. Git is the audit log and the backup. |
+| GitHub proxy | **Vercel Function** `api/github.js`, reached at `/gh/api/*` | Forwards every GitHub call the CMS makes to `api.github.com`, so the browser never calls GitHub directly (AD-19) |
 | Approval gate | **GitHub ruleset on `main` + CODEOWNERS** | Hard enforcement that only the Owner can approve and merge |
 
 ### 5.2 Architecture Diagram
@@ -162,6 +163,7 @@ sequenceDiagram
 | **AD-16** | **Review feedback** goes through Additions comments inside the CMS. Owner notifications come through GitHub notifications on new PRs. | Editors have no GitHub access, so the CMS is where they see feedback. |
 | **AD-17** | **Admin-only build lint.** A lightweight CI check (front matter present, template headings present) runs on PRs. It is advisory in v1. | Catches malformed AI or bulk notes early, without blocking v1. |
 | **AD-18** | **Contributor credits are generated from Git history at build time** (`scripts/credits.mjs`, first step of the Vercel build). Every note ends with a Credits callout: "Created by" the author of the commit that added the file (renames followed) and "Edited by" everyone else who authored or co-authored a change. Bots and AI assistants are excluded, only display names are shown (never emails), and names are sanitized. A `credits:` list in front matter overrides the result (for example, for imported notes). If no author is found, it says "Written by the Viper Notes community". | Credit happens automatically, with nothing for Editors to remember and nothing to fake by hand. Git already records who made each change, because CMS saves are committed under the Editor's display name. |
+| **AD-19** | **The CMS calls GitHub through our own Vercel Function.** `config.yml` sets `api_root: https://viper-notes.vercel.app/gh/api/v3`; `vercel.json` rewrites `/gh/api/*` to `api/github.js`, which forwards to `api.github.com` and streams the reply back. It holds no secret: it forwards the Editor's short-lived Additions token, so GitHub still enforces the GitHub App's permissions and AD-07. It forwards only this repo's REST endpoints, `/graphql`, `/user` and repository invitations. Other `/gh/*` paths redirect to `github.com`, so the CMS's "view on GitHub" links work. Limits: a single save, including any upload, can't exceed Vercel's 4.5 MB request body; the browser still loads every note, so its memory use is about the same. Rollback: delete the `api_root` line. | The Owner wants the browser to talk only to our own site, with GitHub calls made from Vercel. |
 
 ---
 
@@ -391,6 +393,7 @@ flowchart LR
 | Additions | Deployed from this repo's `additions/` folder with Wrangler (`npm run deploy`) to the Worker `https://sveltia-cms-additions.viper-notes-additions.workers.dev`, with a Durable Object (SQLite). `ADMIN_SECRET` is synced from the gitignored local `.env` with `npm run secret`, never through Vercel. The `/admin` setup wizard creates the first admin (credentials kept in `.env`) and a GitHub App installed on this repo only. Updates: bump `@sveltia/cms-additions` and redeploy. |
 | Sveltia CMS version | Loaded unpinned from unpkg (latest; v5.1.0 on 2026-12-02), as the Sveltia docs recommend. Additions needs ≥ v0.271.0. |
 | GitHub ruleset (`main`) | Require PR, require CODEOWNERS review, require the Vercel status check, block force-push and deletion. Bypass: Owner only. |
+| GitHub proxy | `api/github.js` (Vercel Function, Node runtime, no dependencies), deployed with the site. `/gh/api/*` → function, other `/gh/*` → `github.com` (`vercel.json`). Tests: `node --test "scripts/test/*.test.mjs"`. |
 | Merge settings | Squash merge used by the Owner. Delete the branch after merging. |
 
 ---
@@ -484,3 +487,4 @@ These don't change the scope. They are configuration details to confirm against 
 | v1.2 | 2026-12-02 | §10: Additions deployed with Wrangler from `additions/` instead of the Deploy button. Admin secret and admin login kept in the local gitignored `.env` (Owner's request); the secret is synced to Cloudflare, never to Vercel or the public build. |
 | v1.2.1 | 2026-12-02 | M5 delivered: content lint (`scripts/lint-notes.mjs` + workflow), Editor guide, Owner runbook, README. §9.1 layout matches the repo. Verified acceptance criteria ticked. No scope change. |
 | v1.3 | 2026-12-02 | Contributor credits at the end of every note (Owner's request): AD-18, F-27, a new acceptance criterion, and `node scripts/credits.mjs` added to the build command (AD-02, §10). |
+| v1.4 | 2026-12-12 | The CMS's GitHub calls go through a Vercel Function instead of straight from the browser (Owner's request): AD-19, §5.1 row, §10 row. |
