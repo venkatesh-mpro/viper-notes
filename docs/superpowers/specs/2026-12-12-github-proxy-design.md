@@ -43,10 +43,10 @@ its requests to a Vercel function on our own site, and that function should call
 
 ## Approaches
 
-| | Approach | Trade-off |
-|---|---|---|
-| A | Replace Sveltia with a small editor of our own; a Vercel function creates the branch, commit and PR | Cuts browser memory, but loses locks, comments, the review board and image conversion, and needs its own sign-in |
-| **B (picked)** | Keep Sveltia and point its `api_root` at a Vercel function that forwards to GitHub | Small, keeps every feature, but browser memory use stays about the same |
+|                | Approach                                                                                            | Trade-off                                                                                                        |
+| -------------- | --------------------------------------------------------------------------------------------------- | ---------------------------------------------------------------------------------------------------------------- |
+| A              | Replace Sveltia with a small editor of our own; a Vercel function creates the branch, commit and PR | Cuts browser memory, but loses locks, comments, the review board and image conversion, and needs its own sign-in |
+| **B (picked)** | Keep Sveltia and point its `api_root` at a Vercel function that forwards to GitHub                  | Small, keeps every feature, but browser memory use stays about the same                                          |
 
 ## Design
 
@@ -58,10 +58,10 @@ api_root: https://viper-notes.vercel.app/gh/api/v3
 
 Sveltia treats a custom `api_root` like a self-hosted GitHub:
 
-| Request type | URL Sveltia calls |
-|---|---|
-| REST | `https://viper-notes.vercel.app/gh/api/v3/<path>` |
-| GraphQL | `https://viper-notes.vercel.app/gh/api/graphql` |
+| Request type | URL Sveltia calls                                 |
+| ------------ | ------------------------------------------------- |
+| REST         | `https://viper-notes.vercel.app/gh/api/v3/<path>` |
+| GraphQL      | `https://viper-notes.vercel.app/gh/api/graphql`   |
 
 `graphql_api_root` defaults to `api_root`, so it isn't set.
 
@@ -93,6 +93,7 @@ DELETE`):
 
    Any other path gets `403`. **The builder confirms this list** against the requests Sveltia
    really makes, and adds any missing read-only path.
+
 4. Requests without an `Authorization` header get `401`.
 5. Send only these request headers upstream: `Authorization`, `Accept`, `Content-Type`,
    `If-None-Match`, `X-GitHub-Api-Version`. Also set a fixed `User-Agent`.
