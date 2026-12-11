@@ -5,7 +5,6 @@ aliases: []
 date: 2026-12-11
 ---
 
-````plain
 ## TL;DR
 System design translates functional product goals and **non-functional requirements** (latency, availability, consistency, durability) into concrete distributed components backed by **first-principles capacity estimation**.
 Modern hardware handles massive load on a single node (10k to 30k QPS on tuned PostgreSQL, 100k+ QPS on Redis), so every added cache, queue, or shard must be justified by **structured trade-offs** rather than memorized architecture templates.
@@ -171,4 +170,3 @@ flowchart LR
 
 ## Related
 - [[system-design-interview-framework|System Design Interview Framework]] · [[consistent-hashing|Consistent Hashing]] · [[database-sharding|Database Sharding]] · [[blue-green-deployment|Blue-Green Deployment]] · [[rate-limiting|Rate Limiting]] · [[cap-and-pacelc-theorem|CAP and PACELC Theorem]]
-````
