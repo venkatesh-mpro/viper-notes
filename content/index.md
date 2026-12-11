@@ -1,27 +1,22 @@
 ---
 title: Viper Notes
-description: Interview preparation and engineering wiki — cheat sheets, system design, cloud, and data.
+description: Interview preparation for system design — every question with a short answer and a deep dive.
 ---
 
-Welcome to **Viper Notes**, a community-built interview preparation and engineering wiki.
-Every note is short, interview-focused, and linked to related ideas, so you can follow a topic
-across domains or explore everything at once in the **graph view**.
+Welcome to **Viper Notes**, a community-built guide to system design interviews.
 
-## Domains
+Start with the **[[01-System-Design/index|System Design index]]**: it lists every topic, its
+categories and the questions each one covers.
 
-| Domain | What you'll find |
-|--------|------------------|
-| [[00-Interview-Cheat-Sheets/index\|Interview Cheat Sheets]] | Frameworks and quick-recall sheets for the interview itself |
-| [[01-System-Design/index\|System Design]] | Building blocks and patterns for designing large systems |
-| [[02-Cloud-and-DevOps/index\|Cloud & DevOps]] | Deployment, infrastructure, reliability, and operations |
-| [[03-Databases-and-Storage/index\|Databases & Storage]] | Data modeling, scaling, consistency, and storage engines |
+## How every topic page is structured
 
-## How every note is structured
+**Summary → Trade-offs → Questions → Diagram → Bottlenecks → Curveball Q&A → Related**.
 
-Each note follows the same layout so you always know where to look:
-**TL;DR → Trade-offs → Diagram → Bottlenecks → Curveball Q&A → Related**.
+Each question is a card. It opens on the short **Interview Reference** answer, the one to say
+in the interview; switch to **Deep Dive** for the full explanation. The **Show all** switch at
+the top of a page flips every card at once.
 
 ## Contributing
 
-Editors sign in at [`/admin`](/admin/). Every change is reviewed before it goes live.
+Editors sign in at <a href="/admin/" data-router-ignore data-no-popover>/admin</a>. Every change is reviewed before it goes live.
 New editors: start with the [Editor Guide](https://github.com/venkatesh-mpro/viper-notes/blob/main/docs/CONTRIBUTING.md).

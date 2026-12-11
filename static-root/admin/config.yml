@@ -6,7 +6,8 @@
 #   - Every save creates a `cms/<collection>/<slug>` branch + pull request.
 #   - `publish: false` hides Publish for everyone in the CMS; the Owner merges on GitHub.
 #   - `delete: false` blocks deletion; deletes/renames/moves are Owner-only via Git.
-#   - Hub `index.md` files are hidden from the CMS (they have no `date`, see `filter`).
+#   - The hub `index.md` is hidden from the CMS (it has no `date`, see `filter`).
+#   - One collection: System Design (SCOPE.md AD-09, AD-20).
 
 backend:
   name: github
@@ -48,32 +49,42 @@ media_libraries:
         optimize: true
 
 collections:
-  - name: interview-cheat-sheets
-    label: Interview Cheat Sheets
-    label_singular: Cheat Sheet
-    description: Frameworks and quick-recall sheets for the interview itself. New here? Read the [Editor Guide](https://github.com/venkatesh-mpro/viper-notes/blob/main/docs/CONTRIBUTING.md).
-    icon: bolt
-    folder: content/00-Interview-Cheat-Sheets
-    filter: &notes_only { field: date, pattern: '\d{4}' }
+  - name: system-design
+    label: System Design
+    label_singular: System Design Topic
+    description: >-
+      One page per System Design topic. Write each question as a bold bullet with two sub-bullets,
+      **Interview Reference:** (the short answer) and **Deep Dive:** (the long one); the site shows
+      each question as a card with two tabs. New here? Read the
+      [Editor Guide](https://github.com/venkatesh-mpro/viper-notes/blob/main/docs/CONTRIBUTING.md).
+    icon: hub
+    folder: content/01-System-Design
+    filter: { field: date, pattern: '\d{4}' }
     create: true
     delete: false
     publish: false
-    slug: &fixed_slug
+    slug:
       template: "{{slug}}"
       editable: [create]
     summary: "{{title}}"
     sortable_fields: [title, date]
-    preview_path: /00-interview-cheat-sheets/{{slug}}
-    fields: &note_fields
+    preview_path: /01-system-design/{{slug}}
+    fields:
       - name: title
         label: Title
         widget: string
-        hint: The topic, e.g. "Consistent Hashing". The file name is set from this on first save and never changes.
+        hint: The topic, e.g. "Caching". The file name is set from this on first save and never changes.
+      - name: order
+        label: Order
+        widget: number
+        value_type: int
+        required: false
+        hint: Position in the System Design index; lower comes first. Leave empty to sort by title.
       - name: tags
         label: Tags
         widget: list
         required: false
-        hint: Domain first, then subtopics, e.g. system-design, caching
+        hint: system-design first, then subtopics, e.g. system-design, caching
       - name: aliases
         label: Aliases
         widget: list
@@ -88,14 +99,23 @@ collections:
       - name: body
         label: Note
         widget: markdown
+        hint: >-
+          Switch the editor to Markdown mode before pasting, so headings, tables and indentation
+          survive. Paste only what is inside Gemini's code fence, never the fence lines.
         default: |
-          ## TL;DR
+          ## Summary
           2–4 lines an interviewee can recite.
 
           ## Trade-offs
           | Option | Pros | Cons | When to use |
           |--------|------|------|-------------|
           |  |  |  |  |
+
+          ## Questions
+          ### Category name
+          - **The question or concept**
+            - **Interview Reference:** The short answer to say in the interview.
+            - **Deep Dive:** The longer explanation, with examples.
 
           ## Diagram
           ```mermaid
@@ -111,52 +131,4 @@ collections:
           **A:** The answer.
 
           ## Related
-          - [[Other Note]] · [[Another Domain Note]]
-
-  - name: system-design
-    label: System Design
-    label_singular: System Design Note
-    description: Building blocks and patterns for designing large-scale systems. New here? Read the [Editor Guide](https://github.com/venkatesh-mpro/viper-notes/blob/main/docs/CONTRIBUTING.md).
-    icon: hub
-    folder: content/01-System-Design
-    filter: *notes_only
-    create: true
-    delete: false
-    publish: false
-    slug: *fixed_slug
-    summary: "{{title}}"
-    sortable_fields: [title, date]
-    preview_path: /01-system-design/{{slug}}
-    fields: *note_fields
-
-  - name: cloud-and-devops
-    label: Cloud & DevOps
-    label_singular: Cloud & DevOps Note
-    description: Deployment, infrastructure, reliability, and operations. New here? Read the [Editor Guide](https://github.com/venkatesh-mpro/viper-notes/blob/main/docs/CONTRIBUTING.md).
-    icon: cloud
-    folder: content/02-Cloud-and-DevOps
-    filter: *notes_only
-    create: true
-    delete: false
-    publish: false
-    slug: *fixed_slug
-    summary: "{{title}}"
-    sortable_fields: [title, date]
-    preview_path: /02-cloud-and-devops/{{slug}}
-    fields: *note_fields
-
-  - name: databases-and-storage
-    label: Databases & Storage
-    label_singular: Databases & Storage Note
-    description: Data modeling, scaling, consistency, and storage engines. New here? Read the [Editor Guide](https://github.com/venkatesh-mpro/viper-notes/blob/main/docs/CONTRIBUTING.md).
-    icon: database
-    folder: content/03-Databases-and-Storage
-    filter: *notes_only
-    create: true
-    delete: false
-    publish: false
-    slug: *fixed_slug
-    summary: "{{title}}"
-    sortable_fields: [title, date]
-    preview_path: /03-databases-and-storage/{{slug}}
-    fields: *note_fields
+          - [[Other Note]]

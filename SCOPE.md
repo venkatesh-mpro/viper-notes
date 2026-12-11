@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | 🔒 **FROZEN — v1.4** (changes only via §15 Change Control) |
+| **Status** | 🔒 **FROZEN — v1.5** (changes only via §15 Change Control) |
 | **Frozen on** | 2026-12-01 |
 | **Owner / sole approver** | GitHub `@venkatesh-mpro` ("Owner") |
 | **Public URL** | `https://viper-notes.vercel.app` |
@@ -153,7 +153,7 @@ sequenceDiagram
 | **AD-06** | **Sveltia CMS Additions** handles identity. The Owner creates Editor accounts (username + password) under **Administration → Users**. There is no self-signup. Only the roles `admin` (Owner) and `editor` are used. Additions' `editor` role can publish and delete by design, so those actions are blocked per collection instead (`publish: false`, `delete: false`), on top of the GitHub gate (AD-07). | Editors need no GitHub account. Roles, locks, and comments come built in. |
 | **AD-07** | **The approval gate is enforced at GitHub, not only in the CMS.** A ruleset on `main` requires a PR, requires a CODEOWNERS approval (CODEOWNERS: `* @venkatesh-mpro`), requires the Vercel preview check to pass, and blocks force-push and branch deletion. Only the Owner is on the bypass list. The Additions GitHub App is **not** on it. | Defense in depth: a misconfigured CMS role, a compromised Editor account, or an external PR still can't change the live site without the Owner's approval. |
 | **AD-08** | **The Owner merges only on GitHub, with squash merge.** CMS Publish is turned off for everyone (`publish: false` on every collection). Editors can still move drafts through Draft → In Review → Ready. `squash_merges: true` is also set. | One place to publish, with the diff and preview in front of you. Each note change becomes one clean commit, which is easy to revert. |
-| **AD-09** | **The Owner owns the structure.** Editors create and edit notes only inside existing domain collections. Hub `index.md` files don't appear in the CMS: collections filter on the `date` field, which notes have and hubs don't. New domains, deletions, renames, and moves are Owner-only, done through Git and backed by the review gate. Quartz's automatic folder listings show new notes without editing the hubs. | This prevents merge conflicts on shared hub files and stops wikilinks breaking through renames. |
+| **AD-09** | **The Owner owns the structure.** Since v1.5 there is one domain, **System Design** (`content/01-System-Design/`, one CMS collection); the other three domains and their notes were removed (Git history keeps them). Editors create and edit notes only inside existing domain collections. Hub `index.md` files don't appear in the CMS: collections filter on the `date` field, which notes have and hubs don't. New domains, deletions, renames, and moves are Owner-only, done through Git and backed by the review gate. Quartz's automatic folder listings show new notes without editing the hubs. | This prevents merge conflicts on shared hub files and stops wikilinks breaking through renames. |
 | **AD-10** | **A note's slug (filename) is fixed when it's created.** Titles can be edited. Old names are kept with the `aliases` front matter. | Wikilinks and URLs stay stable. |
 | **AD-11** | **Media policy:** Mermaid comes first for diagrams. Unavoidable images go in `content/assets/` as `.webp`, using Sveltia's upload transformation where available, with a cap of about 500 KB per file. External or Google Drive hotlinks are not allowed. | Keeps the repo small and fast, and avoids hotlink and embed failures. |
 | **AD-12** | **AI bulk import:** the recommended path is a branch, then a PR, then the Vercel preview check, then a merge. The Owner may still push directly to `main` (bypass) for trivial fixes. | Bulk notes get a build check before they go live. |
@@ -164,6 +164,7 @@ sequenceDiagram
 | **AD-17** | **Admin-only build lint.** A lightweight CI check (front matter present, template headings present) runs on PRs. It is advisory in v1. | Catches malformed AI or bulk notes early, without blocking v1. |
 | **AD-18** | **Contributor credits are generated from Git history at build time** (`scripts/credits.mjs`, first step of the Vercel build). Every note ends with a Credits callout: "Created by" the author of the commit that added the file (renames followed) and "Edited by" everyone else who authored or co-authored a change. Bots and AI assistants are excluded, only display names are shown (never emails), and names are sanitized. A `credits:` list in front matter overrides the result (for example, for imported notes). If no author is found, it says "Written by the Viper Notes community". | Credit happens automatically, with nothing for Editors to remember and nothing to fake by hand. Git already records who made each change, because CMS saves are committed under the Editor's display name. |
 | **AD-19** | **The CMS calls GitHub through our own Vercel Function.** `config.yml` sets `api_root: https://viper-notes.vercel.app/gh/api/v3`; `vercel.json` rewrites `/gh/api/*` to `api/github.js`, which forwards to `api.github.com` and streams the reply back. It holds no secret: it forwards the Editor's short-lived Additions token, so GitHub still enforces the GitHub App's permissions and AD-07. It forwards only this repo's REST endpoints, `/graphql`, `/user` and repository invitations. Other `/gh/*` paths redirect to `github.com`, so the CMS's "view on GitHub" links work. Limits: a single save, including any upload, can't exceed Vercel's 4.5 MB request body; the browser still loads every note, so its memory use is about the same. Rollback: delete the `api_root` line. | The Owner wants the browser to talk only to our own site, with GitHub calls made from Vercel. |
+| **AD-20** | **Question cards and an auto-built System Design index.** A local Quartz transformer plugin, `plugins/qa-cards/` (plain ES-module JS, committed, no build step, no dependencies), turns every list item written as `- **Question**` with `**Interview Reference:**` and `**Deep Dive:**` (or `**Beginner Deep Dive:**`) sub-items into a card with two tabs, at build time, and adds one "Show all" switch per page. A ~3 KB inline script only handles clicks and arrow keys: the switch sets every card once, after which each card's tabs are independent; nothing is stored. Without JavaScript both answers show. Items that don't match are left as written. The plugin also turns leading non-breaking spaces into spaces before parsing (pasted indentation otherwise breaks nested lists). `scripts/topic-index.mjs`, the first Vercel build step, writes the System Design index between markers in `content/01-System-Design/index.md`: each page (ordered by optional front matter `order:`, then title), its `###` categories and question titles. Its output is never committed. | The Owner wants every question scannable as a card with a short and a long answer, and one page mapping all topics and questions, maintained without hand edits. Build-time cards avoid a flash of unstyled content and keep popovers and reader mode consistent. |
 
 ---
 
@@ -263,7 +264,7 @@ How the system behaves in each situation. *Verify* marks behaviour to confirm du
 | F-11 | `/admin` serves Sveltia CMS from `static-root/admin/`. |
 | F-12 | The backend is GitHub with `auth_type: additions` and `base_url` set to the Additions Worker URL. |
 | F-13 | `publish_mode: editorial_workflow` is enabled for every collection. |
-| F-14 | Each domain folder is one collection. New entries come pre-filled with the §9.3 template. |
+| F-14 | Each domain folder is one collection (one today: System Design). New entries come pre-filled with the §9.3 template, and have an optional `order` field. |
 | F-15 | The Editor role cannot publish, delete, rename, or move entries, edit hub `index.md` files, or manage users. |
 | F-16 | Entry locks show in real time when another user has an entry open. |
 | F-17 | The Owner and Editors can comment on entries inside the CMS. |
@@ -287,6 +288,8 @@ How the system behaves in each situation. *Verify* marks behaviour to confirm du
 | F-25 | Any change can be recovered from Git history. The repo can be downloaded as a `.zip`. |
 | F-26 | An advisory CI lint checks front matter and template headings on PRs. |
 | F-27 | Every note page ends with credits: who created it and who edited it, generated from Git history, with a front matter override (AD-18). |
+| F-28 | Every question written in the §9.3 Questions shape shows as a card with **Interview Reference** (selected on load) and **Deep Dive** tabs; one "Show all" switch per page sets every card at once, and each card's tabs stay independent (AD-20). |
+| F-29 | The System Design index page lists every System Design page with its `###` categories and question titles, rebuilt on every deploy (AD-20). |
 
 ---
 
@@ -297,15 +300,10 @@ How the system behaves in each situation. *Verify* marks behaviour to confirm du
 ```
 /
 ├── content/
-│   ├── index.md                         # Home: links to all domain hubs (Owner-only)
-│   ├── 00-Interview-Cheat-Sheets/
-│   │   └── index.md                     # Hub / Map of Content (Owner-only)
+│   ├── index.md                         # Home (Owner-only)
 │   ├── 01-System-Design/
-│   │   └── index.md
-│   ├── 02-Cloud-and-DevOps/
-│   │   └── index.md
-│   ├── 03-Databases-and-Storage/
-│   │   └── index.md
+│   │   ├── index.md                     # Hub; the topic index is written into it at build (AD-20)
+│   │   └── <topic>.md                   # One page per System Design topic
 │   ├── assets/                          # .webp media only
 │   └── templates/interview-note.md      # Obsidian template (not published)
 ├── static-root/                         # Copied into public/ after the build
@@ -314,7 +312,13 @@ How the system behaves in each situation. *Verify* marks behaviour to confirm du
 │   │   └── config.yml                   # Backend, editorial workflow, collections, media
 │   └── robots.txt                       # Disallow: /admin
 ├── additions/                           # Sveltia CMS Additions Worker config (Wrangler)
-├── scripts/lint-notes.mjs               # Advisory content lint (local + CI)
+├── api/github.js                        # CMS GitHub proxy (Vercel Function, AD-19)
+├── plugins/qa-cards/                    # Question cards (local Quartz plugin, AD-20)
+├── scripts/
+│   ├── lint-notes.mjs                   # Advisory content lint (local + CI)
+│   ├── credits.mjs                      # Credits at build (AD-18)
+│   ├── topic-index.mjs                  # System Design index at build (AD-20)
+│   └── test/                            # node --test "scripts/test/*.test.mjs"
 ├── .github/
 │   ├── CODEOWNERS                       # * @venkatesh-mpro
 │   └── workflows/lint.yml               # Runs the lint on PRs that touch content/
@@ -342,17 +346,24 @@ How the system behaves in each situation. *Verify* marks behaviour to confirm du
 ````markdown
 ---
 title: <Topic>
-tags: [<domain>, <subtopic>]
+tags: [system-design, <subtopic>]
 aliases: []
 date: YYYY-MM-DD
+order: <optional number: position in the System Design index>
 ---
 
-## TL;DR
+## Summary
 <2–4 lines an interviewee can recite>
 
 ## Trade-offs
 | Option | Pros | Cons | When to use |
 |--------|------|------|-------------|
+
+## Questions
+### <Category>
+- **<The question or concept>**
+  - **Interview Reference:** <the short answer to say in the interview>
+  - **Deep Dive:** <the longer explanation, with examples>
 
 ## Diagram
 ```mermaid
@@ -368,7 +379,7 @@ flowchart LR
 **A:** <answer>
 
 ## Related
-- [[Other Note]] · [[Another Domain Note]]
+- [[Other Note]]
 ````
 
 ### 9.4 Media Policy
@@ -403,7 +414,7 @@ flowchart LR
 | ID | Category | Requirement |
 |----|----------|-------------|
 | N-01 | Cost | $0 per month on free tiers. |
-| N-02 | Performance | Pages come from the CDN. First contentful paint is under 1.5 s on broadband. |
+| N-02 | Performance | Pages come from the CDN. First contentful paint is under 1.5 s on broadband. The question-card script (AD-20) is about 3 KB and does nothing on pages without cards. |
 | N-03 | Publish latency | A change is live within about 2 minutes of the Owner merging it. |
 | N-04 | Security | Owner-only merge gate enforced at GitHub. No long-lived tokens for Editors. Passwords handled by Additions. Secrets never committed. |
 | N-05 | Integrity | Nothing on `main` is unreviewed, except the Owner's own bypass pushes. |
@@ -488,3 +499,4 @@ These don't change the scope. They are configuration details to confirm against 
 | v1.2.1 | 2026-12-02 | M5 delivered: content lint (`scripts/lint-notes.mjs` + workflow), Editor guide, Owner runbook, README. §9.1 layout matches the repo. Verified acceptance criteria ticked. No scope change. |
 | v1.3 | 2026-12-02 | Contributor credits at the end of every note (Owner's request): AD-18, F-27, a new acceptance criterion, and `node scripts/credits.mjs` added to the build command (AD-02, §10). |
 | v1.4 | 2026-12-12 | The CMS's GitHub calls go through a Vercel Function instead of straight from the browser (Owner's request): AD-19, §5.1 row, §10 row. |
+| v1.5 | 2026-12-12 | System Design only, question cards and an auto-built index (Owner's request): the other three domains and their notes removed (AD-09), AD-20, F-14, F-28, F-29, N-02, §9.1 layout and §9.3 template (TL;DR → Summary, new Questions section, optional `order`). |

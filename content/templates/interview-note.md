@@ -1,17 +1,23 @@
 ---
 title: <Topic>
-tags: [<domain>, <subtopic>]
+tags: [system-design, <subtopic>]
 aliases: []
 date: YYYY-MM-DD
 ---
 
-## TL;DR
+## Summary
 <2–4 lines an interviewee can recite>
 
 ## Trade-offs
 | Option | Pros | Cons | When to use |
 |--------|------|------|-------------|
 |  |  |  |  |
+
+## Questions
+### <Category>
+- **<The question or concept>**
+  - **Interview Reference:** <the short answer to say in the interview>
+  - **Deep Dive:** <the longer explanation, with examples>
 
 ## Diagram
 ```mermaid
@@ -27,4 +33,4 @@ flowchart LR
 **A:** <answer>
 
 ## Related
-- [[Other Note]] · [[Another Domain Note]]
+- [[Other Note]]

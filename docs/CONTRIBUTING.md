@@ -33,33 +33,57 @@ published, under your **display name**. Set it to the name you want credited und
 
 ## 2. Writing a new note
 
-1. In the left sidebar, pick the domain the note belongs to:
-   **Interview Cheat Sheets**, **System Design**, **Cloud & DevOps**, or **Databases & Storage**.
+1. In the left sidebar, open **System Design**, the only section.
 2. Click **New**.
 3. Fill in the fields:
    - **Title**: the topic, e.g. *Rate Limiting*. **The note's web address is created from the title
      on the first save and never changes**, so get it right before saving.
-   - **Tags**: the domain first, then subtopics, e.g. `system-design`, `caching`.
+   - **Order**: optional. The page's position in the System Design index (lower comes first).
+     Leave it empty to sort by title.
+   - **Tags**: `system-design` first, then subtopics, e.g. `caching`.
    - **Aliases**: other names people might search for, e.g. *Throttling*. Optional.
    - **Date**: filled in for you.
    - **Note**: already contains the template. Replace each placeholder with your content.
+     Switch the editor to **Markdown** mode before pasting anything, so headings, tables and
+     indentation survive. Drafting with Gemini? Use the [Gemini prompt](GEMINI-PROMPT.md).
 4. Click **Save**. Your draft is stored, but it's not public yet.
 
 ### The note template
 
-Every note has the same six sections, in this order, so readers always know where to look:
+Every page has the same seven sections, in this order, so readers always know where to look:
 
 | Section | What to write |
 |---------|---------------|
-| **TL;DR** | 2–4 lines someone could say out loud in an interview. |
+| **Summary** | 2–4 lines someone could say out loud in an interview. |
 | **Trade-offs** | A table of options with pros, cons and when to use each. |
+| **Questions** | The main part: questions grouped under `###` categories (see below). |
 | **Diagram** | A Mermaid diagram (see below). |
 | **Bottlenecks** | Scaling limits and failure modes. |
 | **Curveball Q&A** | Tricky follow-up questions an interviewer might ask, with answers. |
 | **Related** | Links to related notes. |
 
-Keep notes short and focused: one topic per note. If it's getting long, split it into two
-notes and link them.
+### Questions
+
+Each question becomes a **card** on the site, with two tabs: **Interview Reference** (the short
+answer, shown first) and **Deep Dive** (the full explanation). Write every question in exactly
+this shape:
+
+```markdown
+### Category name
+- **The question or concept**
+  - **Interview Reference:** The short answer to say in the interview.
+  - **Deep Dive:** The longer explanation, with examples.
+    - *Point:* nested bullets are fine inside the Deep Dive
+```
+
+- The two answer lines are indented with **2 ordinary spaces** and use the labels
+  `Interview Reference:` and `Deep Dive:`, spelled exactly.
+- A question needs **both** answers to become a card. One with only one answer shows as a plain
+  bullet, and the content check warns about it.
+- The categories and question titles also appear on the **System Design index** page
+  automatically. You never edit the index yourself.
+
+Keep each page to one topic.
 
 ### Linking to other notes
 
@@ -95,7 +119,7 @@ break on the site and will be sent back.
 
 ## 3. Editing an existing note
 
-1. Open the domain in the sidebar and click the note.
+1. Open **System Design** in the sidebar and click the note.
 2. Make your changes and click **Save**.
 
 The live note stays as it is until your change is reviewed and published.
@@ -128,13 +152,15 @@ To keep links and structure stable, these are owner-only. Just ask if you need o
 - Publishing changes
 - Deleting a note
 - Renaming or moving a note (changing its web address)
-- Editing the domain overview pages (the hub pages)
-- Adding a new domain
+- Editing the System Design index and home pages
+- Adding a new section besides System Design
 
 ## 6. Writing tips
 
 - Write for someone revising the night before an interview: crisp, concrete, no filler.
 - Prefer tables and bullet points over long paragraphs.
+- Keep the **Interview Reference** short enough to say in 20 seconds; put everything else in the
+  **Deep Dive**.
 - Give real numbers and real systems where you can, e.g. "Cassandra uses consistent hashing".
 - Link generously to other notes. Links are what build the knowledge graph.
 - Check facts you're unsure of. Reviewers will ask.

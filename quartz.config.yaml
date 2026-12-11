@@ -258,6 +258,10 @@ plugins:
       darkMode: auto
       exportPadding: 20
     order: 50
+  - source: ./plugins/qa-cards
+    enabled: true
+    options: {}
+    order: 95
 layout:
   groups:
     toolbar:

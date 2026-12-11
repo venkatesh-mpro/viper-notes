@@ -4,7 +4,9 @@
 // Checks every note in content/ (hub index.md files and content/templates/ are skipped):
 //   - kebab-case filename
 //   - front matter with title, tags and a YYYY-MM-DD date
-//   - the six template headings, with a Mermaid block under "Diagram"
+//   - the six template headings, with a Mermaid block under "Diagram" ("TL;DR" → "Summary")
+//   - questions with Interview Reference but no Deep Dive (or the reverse): they won't become cards
+//   - indentation with non-breaking spaces, and a whole note pasted inside a code fence
 //   - leftover template placeholders
 //   - Google Drive / Docs / googleusercontent links (media policy)
 // and every file in content/assets/: .webp or .svg, at most 500 KB.
@@ -20,13 +22,16 @@ const ROOT = process.cwd();
 const CONTENT = path.join(ROOT, 'content');
 const ASSETS = path.join(CONTENT, 'assets');
 const MAX_ASSET_BYTES = 500 * 1024;
-const REQUIRED_HEADINGS = ['TL;DR', 'Trade-offs', 'Diagram', 'Bottlenecks', 'Curveball Q&A', 'Related'];
+const REQUIRED_HEADINGS = ['Summary', 'Trade-offs', 'Diagram', 'Bottlenecks', 'Curveball Q&A', 'Related'];
 const PLACEHOLDERS = [
   '<Topic>',
   '2–4 lines an interviewee can recite',
   'A tricky follow-up question',
   'Scaling limits and failure modes.',
   '[[Other Note]]',
+  'The question or concept',
+  'The short answer to say in the interview.',
+  'The longer explanation, with examples.',
 ];
 const FORBIDDEN_HOSTS = /https?:\/\/(drive|docs)\.google\.com|googleusercontent\.com/i;
 
@@ -64,6 +69,33 @@ function section(body, heading) {
   return (end === -1 ? rest : rest.slice(0, end)).join('\n');
 }
 
+// A bold bullet with only one of the two answer sub-bullets won't become a card.
+function halfQuestions(body) {
+  const lines = body.replace(/^[ \t\u00a0]+/gm, (ws) => ws.replace(/\u00a0/g, ' ')).split(/\r?\n/);
+  const REF = /^\s*[-*+]\s+\*\*\s*interview reference\s*:?\s*\*\*/i;
+  const DEEP = /^\s*[-*+]\s+\*\*\s*(?:beginner\s+)?deep dive\s*:?\s*\*\*/i;
+  const problems = [];
+  let inFence = false;
+  lines.forEach((line, i) => {
+    if (/^\s*(`{3,}|~{3,})/.test(line)) inFence = !inFence;
+    const item = !inFence && line.match(/^(\s*)[-*+]\s+\*\*(.+?)\*\*/);
+    if (!item || REF.test(line) || DEEP.test(line)) return;
+    let ref = false;
+    let deep = false;
+    for (const next of lines.slice(i + 1)) {
+      if (next.trim() && next.match(/^\s*/)[0].length <= item[1].length) break;
+      if (REF.test(next)) ref = true;
+      if (DEEP.test(next)) deep = true;
+    }
+    if (ref !== deep) {
+      problems.push(
+        `Question "${item[2].trim()}" has ${ref ? 'an Interview Reference but no Deep Dive' : 'a Deep Dive but no Interview Reference'}, so it won't show as a card.`,
+      );
+    }
+  });
+  return problems;
+}
+
 function lintNote(file) {
   const name = path.basename(file);
   if (!/^[a-z0-9]+(-[a-z0-9]+)*\.md$/.test(name)) {
@@ -82,8 +114,25 @@ function lintNote(file) {
     report(file, `Front matter "date" should look like YYYY-MM-DD, got "${fm.keys.date}".`);
   }
   for (const heading of REQUIRED_HEADINGS) {
-    if (section(fm.body, heading) === null) report(file, `Missing template heading "## ${heading}".`);
+    if (section(fm.body, heading) !== null) continue;
+    if (heading === 'Summary' && section(fm.body, 'TL;DR') !== null) {
+      report(file, 'Rename "## TL;DR" to "## Summary".');
+    } else {
+      report(file, `Missing template heading "## ${heading}".`);
+    }
   }
+  if (/^[ \t]*\u00a0/m.test(fm.body)) {
+    report(
+      file,
+      'Some lines are indented with non-breaking spaces; use ordinary spaces (the site fixes this when it builds, but other tools may not).',
+    );
+  }
+  const blocks = fm.body.trim().split(/\r?\n/);
+  const opener = blocks[0]?.match(/^\s*(`{3,}|~{3,})/);
+  if (opener && blocks.length > 1 && blocks.at(-1).trim() === opener[1]) {
+    report(file, 'The whole note is inside a code fence, so it shows as raw text. Remove the first and last fence lines.');
+  }
+  for (const problem of halfQuestions(fm.body)) report(file, problem);
   const diagram = section(fm.body, 'Diagram');
   if (diagram !== null && !/```mermaid/.test(diagram)) {
     report(file, 'The "Diagram" section has no ```mermaid block.');
