@@ -3,5 +3,13 @@
   "framework": null,
   "buildCommand": "node scripts/credits.mjs && npx quartz plugin install && npx quartz build && cp -r static-root/. public/",
   "outputDirectory": "public",
-  "cleanUrls": true
+  "cleanUrls": true,
+  "redirects": [
+    {
+      "source": "/gh/:path((?!api/).*)",
+      "destination": "https://github.com/:path",
+      "permanent": false
+    }
+  ],
+  "rewrites": [{ "source": "/gh/api/:path*", "destination": "/api/github?__p=:path*" }]
 }
