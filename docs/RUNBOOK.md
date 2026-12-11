@@ -50,8 +50,9 @@ Push directly to `main` (you're on the ruleset bypass list), or use a branch and
 |------|-----|
 | Delete a note | GitHub: open the file → **⋯ → Delete file** → commit. Or locally: `git rm content/<folder>/<note>.md`, then commit and push. Search for `[[note-name` and fix any links to it. |
 | Rename or move a note | `git mv old.md new.md`, then add the old name under `aliases:` in the note's front matter so old links and URLs redirect. |
-| Edit a hub or the home page | Edit `content/<folder>/index.md` or `content/index.md`. These are hidden from the CMS. |
-| Add a domain | 1) Create `content/NN-Domain-Name/index.md` (hub). 2) Copy a collection block in `static-root/admin/config.yml`, then change `name`, `label`, `folder` and `preview_path`. 3) Link the hub from `content/index.md`. |
+| Edit the home page or the System Design hub's intro | Edit `content/index.md` or `content/01-System-Design/index.md`. These are hidden from the CMS. In the hub, keep the `<!-- topic-index:start -->` / `<!-- topic-index:end -->` markers: the build writes the index between them. |
+| Add a System Design page | Add `content/01-System-Design/<kebab-case>.md` (or let an Editor create it in the CMS). Nothing else to update: the index is rebuilt from the pages on every deploy. Set `order:` in its front matter to fix its position in the index. |
+| Add another section besides System Design | Out of scope today (SCOPE.md AD-09). If needed: create the folder and hub, copy the collection block in `static-root/admin/config.yml`, and link the hub from `content/index.md`. The cards work in any folder; the index script only reads `01-System-Design`. |
 
 ## 3a. Credits
 
@@ -71,17 +72,19 @@ else who authored or co-authored a change. Bots and AI assistants are excluded. 
 1. Ask the AI for notes that follow the template exactly. You can use this prompt:
 
    > Write an interview-prep note on **<topic>** as a Markdown file. Start with YAML front matter:
-   > `title`, `tags` (first tag `<domain-slug>`), `aliases: []`, `date: YYYY-MM-DD`. Then exactly these
-   > sections as `##` headings, in order: TL;DR (2–4 lines), Trade-offs (table: Option | Pros | Cons |
-   > When to use), Diagram (one ```mermaid flowchart), Bottlenecks (bullets), Curveball Q&A (bold
-   > **Q:**/**A:** pairs), Related (wikilinks like `[[consistent-hashing|Consistent Hashing]]`).
+   > `title`, `tags` (first tag `system-design`), `aliases: []`, `date: YYYY-MM-DD`, optional `order: <n>`.
+   > Then the body exactly as described in docs/GEMINI-PROMPT.md (Summary, Trade-offs, Questions with
+   > **Interview Reference:** / **Deep Dive:** sub-bullets, Diagram, Bottlenecks, Curveball Q&A, Related).
    > Filename: kebab-case of the title. Be accurate and concise.
 
-2. Save the files into the right `content/NN-.../` folders, then:
+   Or use [GEMINI-PROMPT.md](GEMINI-PROMPT.md) and add the front matter yourself.
+
+2. Save the files into `content/01-System-Design/`, then:
 
    ```bash
    git checkout -b bulk/<yyyy-mm-dd>-<topic>
    node scripts/lint-notes.mjs          # fix any warnings
+   node scripts/topic-index.mjs         # dry run: the index the deploy will build
    npx quartz build --serve             # optional local preview at http://localhost:8080
    git add content
    git commit -m "content: add <n> notes on <topic>"
@@ -121,6 +124,9 @@ private key → upload it in **/admin → Administration → GitHub → Upload P
 | Local preview | `npx quartz build --serve`. On this Windows PC two plugins (dates, LaTeX) are blocked by Smart App Control. Vercel isn't affected, or use WSL. |
 | Bad change went live | Revert the merge commit on GitHub (**Revert** button on the merged PR), or use Vercel → Deployments → previous deployment → **Instant Rollback**. |
 | Build failed | Vercel keeps the last good deployment live. Open the failed deployment's log in Vercel. |
+| Question shows as a plain bullet, not a card | It needs a bold title line with **both** `**Interview Reference:**` and `**Deep Dive:**` sub-bullets, indented with ordinary spaces. `node scripts/lint-notes.mjs` names the question. The card logic is in `plugins/qa-cards/dist/index.js` (local Quartz plugin, plain JS, no build step; tests in `scripts/test/qa-cards.test.mjs`). |
+| Cards don't appear at all after a deploy | Check the Vercel build log for `qa-cards` around `quartz plugin install`. If the local plugin didn't install, switch its `source` in `quartz.config.yaml` to `{ repo: https://github.com/venkatesh-mpro/viper-notes.git, subdir: plugins/qa-cards }` (SCOPE.md AD-20). |
+| System Design index is empty or stale | The build step `node scripts/topic-index.mjs` writes it; check its line in the Vercel build log. Locally, `node scripts/topic-index.mjs` prints what it would write. |
 | CMS can't load or save (GitHub proxy) | Vercel → the production deployment → **Logs**, filter on `/api/github`. A `403` means the CMS called a GitHub path the proxy doesn't allow: add it to `ALLOWED_PATHS` in `api/github.js`. To bypass the proxy at once, delete the `api_root` line from `static-root/admin/config.yml` and merge (SCOPE.md AD-19). |
 
 ## 7. Monthly checklist

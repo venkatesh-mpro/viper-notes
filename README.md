@@ -1,7 +1,8 @@
 # Viper Notes
 
-A public, community-built **interview preparation and engineering wiki**: an Obsidian-style knowledge
-graph of short, interview-focused notes.
+A public, community-built guide to **system design interviews**: one page per topic, with every
+question shown as a card that opens on the short **Interview Reference** answer and switches to a
+**Deep Dive**.
 
 **Read it:** https://viper-notes.vercel.app
 
@@ -20,6 +21,9 @@ graph of short, interview-focused notes.
   becomes a pull request.
 - **Sveltia CMS Additions** on Cloudflare Workers (`additions/`) provides username/password sign-in,
   roles, entry locks and comments.
+- **Question cards** come from a local Quartz plugin (`plugins/qa-cards/`), and the **System Design
+  index** is written at deploy time by `scripts/topic-index.mjs`.
+- The CMS's GitHub calls go through a Vercel function (`api/github.js`).
 - Nothing reaches `main` without the Owner's approval (GitHub ruleset + `CODEOWNERS`).
 
 ## Local development
@@ -28,6 +32,8 @@ graph of short, interview-focused notes.
 npm ci
 npx quartz build --serve              # http://localhost:8080
 node scripts/lint-notes.mjs           # advisory content lint
+node scripts/topic-index.mjs          # preview the System Design index (dry run)
+node --test "scripts/test/*.test.mjs" # unit tests
 ```
 
 Requires Node.js 22.22 or later. Built on [Quartz](https://github.com/jackyzha0/quartz) (MIT).

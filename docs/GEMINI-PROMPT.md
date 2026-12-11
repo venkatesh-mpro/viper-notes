@@ -1,31 +1,33 @@
-# Gemini prompt for drafting notes
+# Gemini prompt for drafting System Design pages
 
-A reusable prompt that makes Gemini (or any other chat AI) produce a note in the exact format the
-`/admin` editor and the content lint ([scripts/lint-notes.mjs](../scripts/lint-notes.mjs)) expect.
+A reusable prompt that makes Gemini (or any other chat AI) produce a System Design page in the
+exact format the `/admin` editor, the question cards and the content lint
+([scripts/lint-notes.mjs](../scripts/lint-notes.mjs)) expect.
 
-Fill in `TOPIC` and `DOMAIN`, paste the whole block into Gemini, then follow
+Fill in `TOPIC`, paste the whole block into Gemini, then follow
 [Using the output in /admin](#using-the-output-in-admin).
 
 `````text
-You are writing a study note for "Viper Notes", an interview-prep knowledge base.
+You are writing a System Design study page for "Viper Notes", an interview-prep site.
 The site is built with Quartz v5 (Obsidian-flavoured Markdown) and edited through Sveltia CMS.
 Follow every rule below exactly. The output is pasted straight into the CMS, and a linter checks it.
 
-TOPIC: <<put the topic here, e.g. "Rate Limiting">>
-DOMAIN: <<one of: Interview Cheat Sheets | System Design | Cloud & DevOps | Databases & Storage>>
+TOPIC: <<put the topic here, e.g. "Caching">>
 
 === OUTPUT FORMAT (return exactly this and nothing else: no intro, no closing remarks) ===
 
 FIELDS
-Title: <Topic name in Title Case, e.g. Rate Limiting>
-Tags: <domain tag>, <1–3 subtopic tags>
+Title: <Topic name in Title Case, e.g. Caching>
+Tags: system-design, <1–3 subtopic tags>
 Aliases: <0–3 other names people might search for, comma-separated, or "none">
 
 NOTE
 ````markdown
-## TL;DR
+## Summary
 ...
 ## Trade-offs
+...
+## Questions
 ...
 ## Diagram
 ...
@@ -37,57 +39,73 @@ NOTE
 ...
 ````
 
-Wrap the NOTE body in a FOUR-backtick fence (````markdown ... ````) so the inner ```mermaid fence survives.
+Wrap the NOTE body in a FOUR-backtick fence (````markdown ... ````) so the inner ```mermaid fence
+survives. The person pasting copies only what is INSIDE that fence.
 
 === FIELD RULES ===
-- Domain tag must be exactly one of: interview-cheat-sheets, system-design, cloud-and-devops, databases-and-storage
-- All tags are lowercase kebab-case (e.g. distributed-systems, caching, scaling). Domain tag first.
+- All tags are lowercase kebab-case (e.g. caching, distributed-systems). system-design first.
 - Do NOT output a YAML front-matter (---) block. Do NOT output a date.
 
 === BODY RULES ===
-1. Exactly these six H2 headings, in this order, spelled exactly:
-   ## TL;DR / ## Trade-offs / ## Diagram / ## Bottlenecks / ## Curveball Q&A / ## Related
-   No H1 (the title comes from the field). No other H2s. Use ### inside a section only if really needed.
-2. ## TL;DR: 2–4 lines someone could say out loud in an interview. Bold the 2–3 key terms.
+1. Exactly these seven H2 headings, in this order, spelled exactly:
+   ## Summary / ## Trade-offs / ## Questions / ## Diagram / ## Bottlenecks / ## Curveball Q&A / ## Related
+   No H1 (the title comes from the field). No other H2s.
+2. ## Summary: 2–4 lines someone could say out loud in an interview. Bold the 2–3 key terms.
 3. ## Trade-offs: a Markdown table with exactly these columns:
    | Option | Pros | Cons | When to use |
    with 3–5 rows of real alternatives. Never put a raw "|" inside a cell (write "or" instead).
-   Short cell text; inline `code` is fine.
-4. ## Diagram: exactly one ```mermaid block (flowchart LR/TD or sequenceDiagram).
+4. ## Questions: the main part of the page. Group the questions under 3–6 ### category headings.
+   Under each category, write 3–6 questions in EXACTLY this shape (the site turns each one into a
+   card with two tabs, so the labels and indentation must be exact):
+
+   ### Category name
+   - **The question or concept, as a short title**
+     - **Interview Reference:** The answer to say in the interview: 1–3 crisp sentences.
+     - **Deep Dive:** The full explanation for a beginner: why it works, a concrete example,
+       real numbers and real systems. It may continue with nested bullets, indented 4 spaces:
+         - *Point:* detail
+         - *Point:* detail
+
+   - The question line starts with "- **" at the left margin and ends with "**".
+   - The two answer lines are indented with exactly 2 ordinary spaces, start with "- **", and use
+     the labels "Interview Reference:" and "Deep Dive:" spelled exactly, colon inside the bold.
+   - Indent only with ordinary spaces. Never tabs, never non-breaking spaces.
+   - Every question has both answers. Nothing else goes directly under a question.
+5. ## Diagram: exactly one ```mermaid block (flowchart LR/TD or sequenceDiagram).
    - Node IDs: simple alphanumerics (A, LB, DB1). Never use "end" as an ID.
    - Put any label containing spaces, parentheses, colons, slashes or quotes in double quotes:
      LB["Load Balancer (L7)"]
    - Max ~12 nodes. No styling/classDef. It must render on mermaid.live as written.
-5. ## Bottlenecks: 3–5 bullets in the form: - **Problem:** what breaks and the fix.
-6. ## Curveball Q&A: 3–5 tricky follow-ups an interviewer would ask. Exact format, with a blank line between pairs:
+6. ## Bottlenecks: 3–5 bullets in the form: - **Problem:** what breaks and the fix.
+7. ## Curveball Q&A: 3–5 tricky follow-ups an interviewer would ask. Exact format, with a blank
+   line between pairs:
    **Q:** question
    **A:** answer (2–4 sentences, concrete)
-7. ## Related: one bullet line of wikilinks separated by " · ", using [[kebab-case-slug|Display Title]]
-   e.g. - [[consistent-hashing|Consistent Hashing]] · [[database-sharding|Database Sharding]]
-   Notes that already exist (prefer these when relevant):
-   consistent-hashing, database-sharding, blue-green-deployment, system-design-interview-framework
-   You may also link 1–3 notes that don't exist yet (kebab-case slug of their title).
-   You may also use such wikilinks inline in other sections.
+8. ## Related: one bullet line of wikilinks separated by " · ", using [[kebab-case-slug|Display Title]]
+   e.g. - [[caching|Caching]] · [[rate-limiting|Rate Limiting]]
+   Link other System Design topics (kebab-case slug of their title), existing or not.
 
 === STYLE ===
-- Audience: someone revising the night before an interview. Crisp, concrete, no filler, no "In this note…".
-- Prefer bullets and tables to paragraphs. Use real numbers and real systems
-  (e.g. "Cassandra uses consistent hashing", "Redis INCR + EXPIRE", "~1/N keys move").
+- Audience: someone revising the night before an interview. Crisp, concrete, no filler.
+- Use real numbers and real systems (e.g. "Redis INCR + EXPIRE", "~1/N keys move").
 - Only facts you are confident about. Never make up benchmarks or citations.
-- Allowed extras: inline `code`, **bold**, KaTeX math like $O(\log n)$, and Obsidian callouts
-  (> [!tip] / > [!warning]) at most once per note.
+- Allowed extras: inline `code`, **bold**, *italics*, KaTeX math like $O(\log n)$, and Obsidian
+  callouts (> [!tip] / > [!warning]) at most once per page.
 - Forbidden: images, external image links, Google Drive/Docs links, HTML tags, emojis,
   footnotes, placeholder text like <...> or "TODO".
 `````
 
 ## Using the output in /admin
 
-1. Open the domain in the sidebar, click **New**, and fill in **Title**, **Tags** (one tag per item)
-   and **Aliases** from the `FIELDS` part. Leave **Date** as it is.
-2. Clear the template text in the **Note** box. Switch the editor to raw Markdown mode if it has a
-   toggle, so `##`, tables and `|` don't get escaped. Paste what's *inside* the four-backtick fence,
-   without the fence lines themselves.
-3. Check the preview: the diagram renders and the table lines up. Then **Save** and move the draft
+1. Open **System Design** in the sidebar, click **New**, and fill in **Title**, **Tags** (one tag
+   per item) and **Aliases** from the `FIELDS` part. Leave **Date** as it is. **Order** is
+   optional: it sets the page's position in the System Design index (lower comes first).
+2. Clear the template text in the **Note** box. **Switch the editor to Markdown mode first**, so
+   `##`, tables, `|` and indentation survive.
+3. In Gemini, copy only what's **inside** the four-backtick fence: use the copy button on the code
+   block, not the whole answer. Paste it. The first line in the Note box must be `## Summary`,
+   not a line of backticks. (A note pasted with the fence lines shows as one block of raw text.)
+4. Check the preview: the diagram renders and the table lines up. Then **Save** and move the draft
    to **In Review**.
 
 Always read the draft before saving: Gemini can state wrong facts confidently, and reviewers will
@@ -97,13 +115,11 @@ ask about them.
 
 | Rule | Reason |
 |------|--------|
-| No front matter, no date | Title, tags, aliases and date are separate CMS fields; the Note box holds only the body. |
-| Six exact headings, a Mermaid block under Diagram | Checked by the content lint. |
+| No front matter, no date | Title, tags, aliases, order and date are separate CMS fields; the Note box holds only the body. |
+| Seven exact headings, a Mermaid block under Diagram | Checked by the content lint. |
+| The exact question shape and labels | The site builds a card from each question only when it finds the bold title with **Interview Reference:** and **Deep Dive:** sub-bullets. The lint warns about questions with only one of them. |
+| Ordinary-space indentation | Markdown ignores non-breaking spaces, so the answers would merge into the question's paragraph. The site repairs this on build, and the lint warns. |
+| Copy only inside the fence | A note pasted with its fence lines renders as raw text. The lint warns. |
 | No `<...>` placeholders or `[[Other Note]]` | The lint flags leftover template placeholders. |
 | No Google Drive/Docs links | Media policy: those links break on the site. |
 | Quoted Mermaid labels, no `\|` in table cells | The two most common ways AI-written Markdown fails to render. |
-| `[[slug\|Title]]` links and domain-first kebab-case tags | Match the existing notes, e.g. [consistent-hashing.md](../content/01-System-Design/consistent-hashing.md). |
-
-## Keeping it current
-
-When notes are added, update the list of existing notes under rule 7 so Gemini links to real pages.
