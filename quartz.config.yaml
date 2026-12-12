@@ -14,31 +14,41 @@ configuration:
   theme:
     fontOrigin: googleFonts
     cdnCaching: true
+    # Viper Glass (SCOPE.md AD-21): one family per role. Headings, questions and the page
+    # title use Plus Jakarta Sans; answers, body text and toggles use Inter; code uses
+    # JetBrains Mono. The glass theme itself is in quartz/styles/custom.scss.
     typography:
-      header: Schibsted Grotesk
-      body: Source Sans Pro
-      code: IBM Plex Mono
+      header:
+        name: Plus Jakarta Sans
+        weights: [500, 600, 700, 800]
+      body:
+        name: Inter
+        weights: [400, 500, 600, 700]
+        includeItalic: true
+      code:
+        name: JetBrains Mono
+        weights: [400, 600]
     colors:
       lightMode:
-        light: "#faf8f8"
-        lightgray: "#e5e5e5"
-        gray: "#727272"
-        darkgray: "#4e4e4e"
-        dark: "#2b2b2b"
-        secondary: "#284b63"
-        tertiary: "#587971"
-        highlight: rgba(143, 159, 169, 0.15)
-        textHighlight: "#fff23688"
+        light: "#f4f6fd"
+        lightgray: "#dde2f2"
+        gray: "#5f6789"
+        darkgray: "#333a5c"
+        dark: "#0e1430"
+        secondary: "#2557d6"
+        tertiary: "#7c3aed"
+        highlight: rgba(37, 87, 214, 0.08)
+        textHighlight: "#fde04799"
       darkMode:
-        light: "#161618"
-        lightgray: "#393639"
-        gray: "#7f7f7f"
-        darkgray: "#d4d4d4"
-        dark: "#ebebec"
-        secondary: "#7b97aa"
-        tertiary: "#84a59d"
-        highlight: rgba(143, 159, 169, 0.15)
-        textHighlight: "#b3aa0288"
+        light: "#0a0e22"
+        lightgray: "#262d4d"
+        gray: "#8f97b9"
+        darkgray: "#c8cee6"
+        dark: "#f4f6ff"
+        secondary: "#8ab4ff"
+        tertiary: "#8f7cf0"
+        highlight: rgba(138, 180, 255, 0.1)
+        textHighlight: "#facc1566"
   links:
     markdownLinkResolution: shortest
   contentIndex:
@@ -106,7 +116,7 @@ plugins:
     enabled: false
     order: 92
   - source: "@quartz-themes/core"
-    enabled: true
+    enabled: false
     options:
       theme: default
       mode: both
@@ -152,6 +162,25 @@ plugins:
       priority: 50
   - source: "@quartz-community/graph"
     enabled: true
+    options:
+      localGraph:
+        depth: 2
+        scale: 1.15
+        repelForce: 0.7
+        centerForce: 0.35
+        linkDistance: 42
+        fontSize: 0.62
+        showTags: false
+        focusOnHover: true
+      globalGraph:
+        depth: -1
+        scale: 0.95
+        repelForce: 0.6
+        linkDistance: 52
+        fontSize: 0.6
+        showTags: false
+        focusOnHover: true
+        enableRadial: true
     layout:
       position: right
       priority: 10
@@ -246,6 +275,7 @@ plugins:
         - aliases
       excludedProperties: []
       hidePropertiesView: false
+      collapsed: true
     order: 5
     layout:
       position: beforeBody
@@ -278,8 +308,6 @@ layout:
     folder:
       exclude:
         - reader-mode
-      positions:
-        right: []
     tag:
       exclude:
         - reader-mode

@@ -1,3 +1,1246 @@
 @use "./variables.scss" as *;
 
-// put your custom CSS here!
+// =============================================================================================
+// Viper Glass — the site theme (SCOPE.md AD-21, docs/superpowers/specs/2026-12-12-glass-ui-design.md)
+//
+// Layers: an animated aurora behind everything → frosted panels (sidebars, the centre sheet,
+// right-hand widgets, popovers, search, the floating bar) → glass tiles on the sheet (question
+// cards, tables, diagrams, callouts, code). Card, bar and topic-map styles live with their
+// markup in plugins/qa-cards; they read the tokens below.
+//
+// A backdrop filter on an element makes it the containing block of its `position: fixed`
+// children, and Quartz keeps fixed overlays inside the sidebars (search, global graph, mobile
+// explorer). So big panels are frosted through a ::before layer, never on the element itself.
+// =============================================================================================
+
+// ---- tokens ---------------------------------------------------------------------------------
+
+:root {
+  color-scheme: light;
+  --vg-bg: #eef1fb;
+  --vg-aurora-1: rgba(167, 139, 250, 0.55);
+  --vg-aurora-2: rgba(56, 189, 248, 0.42);
+  --vg-aurora-3: rgba(244, 114, 182, 0.36);
+  --vg-aurora-4: rgba(45, 212, 191, 0.3);
+  --vg-grain: 0.05;
+
+  --vg-text-strong: #0e1430;
+  --vg-text: #333a5c;
+  --vg-muted: #5f6789;
+  --vg-faint: #8a91b1;
+
+  --vg-ir: #0891b2;
+  --vg-ir-text: #0e7490;
+  --vg-ir-fill: #0e7490;
+  --vg-ir-soft: rgba(8, 145, 178, 0.12);
+  --vg-deep: #7c3aed;
+  --vg-deep-text: #6d28d9;
+  --vg-deep-fill: #7c3aed;
+  --vg-deep-soft: rgba(124, 58, 237, 0.11);
+  --vg-pink: #db2777;
+  --vg-on-fill: #ffffff;
+  --vg-link: #2557d6;
+  --vg-link-hover: #7c3aed;
+
+  --vg-glass: rgba(255, 255, 255, 0.5);
+  --vg-glass-strong: rgba(255, 255, 255, 0.7);
+  --vg-solid: #f7f9ff;
+  --vg-tile: rgba(255, 255, 255, 0.6);
+  --vg-tile-2: rgba(255, 255, 255, 0.45);
+  --vg-tile-hover: rgba(255, 255, 255, 0.8);
+  --vg-line: rgba(30, 41, 90, 0.09);
+  --vg-rim-1: rgba(255, 255, 255, 0.95);
+  --vg-rim-2: rgba(255, 255, 255, 0.3);
+  --vg-inner: rgba(255, 255, 255, 0.85);
+  --vg-seg: rgba(30, 41, 90, 0.06);
+  --vg-seg-line: rgba(30, 41, 90, 0.08);
+  --vg-hover: rgba(37, 87, 214, 0.07);
+  --vg-track: rgba(30, 41, 90, 0.09);
+  --vg-code-bg: rgba(30, 41, 90, 0.06);
+  --vg-table-head: linear-gradient(90deg, rgba(8, 145, 178, 0.13), rgba(124, 58, 237, 0.11));
+  --vg-scroll: rgba(30, 41, 90, 0.2);
+  --vg-overlay: rgba(220, 226, 245, 0.35);
+  --vg-title-grad: linear-gradient(118deg, #0e7490 0%, #4f46e5 42%, #9333ea 72%, #db2777 100%);
+
+  --vg-shadow: 0 22px 54px -26px rgba(31, 41, 95, 0.3), 0 2px 6px -2px rgba(31, 41, 95, 0.08);
+  --vg-shadow-tile: 0 12px 30px -18px rgba(31, 41, 95, 0.32), 0 1px 2px rgba(31, 41, 95, 0.06);
+  --vg-shadow-tile-hover: 0 24px 46px -22px rgba(31, 41, 95, 0.4), 0 2px 6px rgba(31, 41, 95, 0.08);
+  --vg-shadow-lg: 0 32px 72px -28px rgba(31, 41, 95, 0.48), 0 4px 14px -6px rgba(31, 41, 95, 0.16);
+
+  --vg-blur: 24px;
+  --vg-sat: 170%;
+  --vg-r-lg: 26px;
+  --vg-r-md: 18px;
+  --vg-r-sm: 12px;
+  --vg-ease: cubic-bezier(0.2, 0.8, 0.2, 1);
+  --vg-spring: cubic-bezier(0.34, 1.3, 0.64, 1);
+
+  // graph identities, checked with the dataviz palette validator (all pairs)
+  --vg-graph-page: #7c3aed;
+  --vg-graph-current: #0891b2;
+  --vg-graph-tag: #e11d74;
+  --vg-graph-line: rgba(30, 41, 90, 0.22);
+}
+
+:root[saved-theme="dark"] {
+  color-scheme: dark;
+  --vg-bg: #060918;
+  --vg-aurora-1: rgba(124, 58, 237, 0.5);
+  --vg-aurora-2: rgba(6, 182, 212, 0.36);
+  --vg-aurora-3: rgba(219, 39, 119, 0.3);
+  --vg-aurora-4: rgba(37, 99, 235, 0.42);
+  --vg-grain: 0.06;
+
+  --vg-text-strong: #f4f6ff;
+  --vg-text: #c8cee6;
+  --vg-muted: #8f97b9;
+  --vg-faint: #6b7396;
+
+  --vg-ir: #22d3ee;
+  --vg-ir-text: #67e8f9;
+  --vg-ir-fill: #22d3ee;
+  --vg-ir-soft: rgba(34, 211, 238, 0.13);
+  --vg-deep: #a78bfa;
+  --vg-deep-text: #c4b5fd;
+  --vg-deep-fill: #a78bfa;
+  --vg-deep-soft: rgba(167, 139, 250, 0.15);
+  --vg-pink: #f472b6;
+  --vg-on-fill: #07101f;
+  --vg-link: #8ab4ff;
+  --vg-link-hover: #c4b5fd;
+
+  --vg-glass: rgba(13, 17, 38, 0.55);
+  --vg-glass-strong: rgba(15, 19, 42, 0.72);
+  --vg-solid: #10142a;
+  --vg-tile: rgba(255, 255, 255, 0.045);
+  --vg-tile-2: rgba(255, 255, 255, 0.03);
+  --vg-tile-hover: rgba(255, 255, 255, 0.075);
+  --vg-line: rgba(255, 255, 255, 0.08);
+  --vg-rim-1: rgba(255, 255, 255, 0.24);
+  --vg-rim-2: rgba(255, 255, 255, 0.05);
+  --vg-inner: rgba(255, 255, 255, 0.1);
+  --vg-seg: rgba(255, 255, 255, 0.06);
+  --vg-seg-line: rgba(255, 255, 255, 0.08);
+  --vg-hover: rgba(255, 255, 255, 0.06);
+  --vg-track: rgba(255, 255, 255, 0.1);
+  --vg-code-bg: rgba(255, 255, 255, 0.07);
+  --vg-table-head: linear-gradient(90deg, rgba(34, 211, 238, 0.15), rgba(167, 139, 250, 0.15));
+  --vg-scroll: rgba(255, 255, 255, 0.16);
+  --vg-overlay: rgba(3, 5, 14, 0.45);
+  --vg-title-grad: linear-gradient(118deg, #67e8f9 0%, #818cf8 38%, #c084fc 68%, #f472b6 100%);
+
+  --vg-shadow: 0 26px 64px -26px rgba(0, 0, 0, 0.7), 0 2px 8px -2px rgba(0, 0, 0, 0.35);
+  --vg-shadow-tile: 0 14px 34px -18px rgba(0, 0, 0, 0.75), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --vg-shadow-tile-hover: 0 26px 52px -22px rgba(0, 0, 0, 0.85), 0 1px 2px rgba(0, 0, 0, 0.3);
+  --vg-shadow-lg: 0 34px 84px -26px rgba(0, 0, 0, 0.85), 0 4px 16px -6px rgba(0, 0, 0, 0.5);
+
+  --vg-graph-page: #8f7cf0;
+  --vg-graph-current: #0d9fc0;
+  --vg-graph-tag: #e2588f;
+  --vg-graph-line: rgba(255, 255, 255, 0.2);
+}
+
+// ---- helpers --------------------------------------------------------------------------------
+
+@mixin rim($a: var(--vg-rim-1), $b: var(--vg-rim-2)) {
+  content: "";
+  position: absolute;
+  inset: 0;
+  border-radius: inherit;
+  padding: 1px;
+  pointer-events: none;
+  background: linear-gradient(145deg, $a, $b 38%, transparent 62%, $b);
+  -webkit-mask:
+    linear-gradient(#000 0 0) content-box,
+    linear-gradient(#000 0 0);
+  -webkit-mask-composite: xor;
+  mask:
+    linear-gradient(#000 0 0) content-box exclude,
+    linear-gradient(#000 0 0);
+}
+
+// Frosted panel through ::before (fill and blur) and ::after (light-catching rim).
+@mixin frost($radius: var(--vg-r-lg), $bg: var(--vg-glass), $inset: 0) {
+  position: relative;
+  isolation: isolate;
+  &::before,
+  &::after {
+    content: "";
+    position: absolute;
+    inset: $inset;
+    z-index: -1;
+    border-radius: $radius;
+    pointer-events: none;
+  }
+  &::before {
+    background: $bg;
+    -webkit-backdrop-filter: blur(var(--vg-blur)) saturate(var(--vg-sat));
+    backdrop-filter: blur(var(--vg-blur)) saturate(var(--vg-sat));
+    box-shadow:
+      var(--vg-shadow),
+      inset 0 1px 0 var(--vg-inner);
+    transition: background-color 0.5s ease;
+  }
+  &::after {
+    padding: 1px;
+    background: linear-gradient(145deg, var(--vg-rim-1), var(--vg-rim-2) 38%, transparent 62%, var(--vg-rim-2));
+    -webkit-mask:
+      linear-gradient(#000 0 0) content-box,
+      linear-gradient(#000 0 0);
+    -webkit-mask-composite: xor;
+    mask:
+      linear-gradient(#000 0 0) content-box exclude,
+      linear-gradient(#000 0 0);
+  }
+}
+
+@mixin tile($radius: var(--vg-r-md)) {
+  position: relative;
+  border-radius: $radius;
+  background: var(--vg-tile);
+  box-shadow:
+    var(--vg-shadow-tile),
+    inset 0 0 0 1px var(--vg-line);
+}
+
+// ---- canvas: aurora and grain ---------------------------------------------------------------
+
+html {
+  background-color: var(--vg-bg);
+  transition: background-color 0.5s ease;
+  scrollbar-color: var(--vg-scroll) transparent;
+}
+
+body {
+  background: transparent !important;
+  color: var(--vg-text);
+  font-family: var(--bodyFont);
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+  text-rendering: optimizeLegibility;
+  font-feature-settings: "cv11", "ss03";
+  transition: color 0.4s ease;
+
+  &::before {
+    content: "";
+    position: fixed;
+    inset: -14vmax;
+    z-index: -2;
+    pointer-events: none;
+    background:
+      radial-gradient(36vmax 36vmax at 12% 16%, var(--vg-aurora-1), transparent 64%),
+      radial-gradient(32vmax 32vmax at 88% 10%, var(--vg-aurora-2), transparent 64%),
+      radial-gradient(40vmax 40vmax at 80% 88%, var(--vg-aurora-3), transparent 64%),
+      radial-gradient(34vmax 34vmax at 16% 92%, var(--vg-aurora-4), transparent 64%);
+    animation: vg-aurora 48s ease-in-out infinite alternate;
+    will-change: transform;
+  }
+
+  &::after {
+    content: "";
+    position: fixed;
+    inset: 0;
+    z-index: -1;
+    pointer-events: none;
+    opacity: var(--vg-grain);
+    mix-blend-mode: overlay;
+    background-image: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' width='180' height='180'><filter id='n'><feTurbulence type='fractalNoise' baseFrequency='.85' numOctaves='3' stitchTiles='stitch'/><feColorMatrix values='0 0 0 0 .5 0 0 0 0 .5 0 0 0 0 .5 0 0 0 1 0'/></filter><rect width='100%' height='100%' filter='url(%23n)'/></svg>");
+  }
+}
+
+@keyframes vg-aurora {
+  0% {
+    transform: translate3d(0, 0, 0) rotate(0deg) scale(1);
+  }
+  50% {
+    transform: translate3d(3vmax, -2vmax, 0) rotate(7deg) scale(1.06);
+  }
+  100% {
+    transform: translate3d(-2.5vmax, 2.5vmax, 0) rotate(-5deg) scale(1.03);
+  }
+}
+
+::selection {
+  background: color-mix(in srgb, var(--vg-deep) 32%, transparent);
+  color: var(--vg-text-strong);
+}
+
+* {
+  scrollbar-width: thin;
+  scrollbar-color: var(--vg-scroll) transparent;
+}
+
+:focus-visible {
+  outline: 2px solid var(--vg-ir);
+  outline-offset: 2px;
+  border-radius: 6px;
+}
+
+// ---- layout: floating panels ----------------------------------------------------------------
+
+.page > #quartz-body {
+  @media all and ($desktop) {
+    column-gap: 1.5rem;
+  }
+
+  // The centre sheet: page header, article and footer on one frosted panel.
+  & .center {
+    @include frost(var(--vg-r-lg), var(--vg-glass));
+    box-sizing: border-box;
+    margin-top: 1.1rem;
+    margin-bottom: 2rem;
+    padding: 2.3rem 2.7rem 2.8rem;
+    @media all and ($tablet) {
+      padding: 2rem 2rem 2.4rem;
+    }
+    @media all and ($mobile) {
+      margin-top: 0.5rem;
+      margin-bottom: 1rem;
+      padding: 1.5rem 1.15rem 2rem;
+      &::before,
+      &::after {
+        border-radius: 22px;
+      }
+    }
+  }
+
+  & .page-header {
+    margin-top: 0;
+  }
+
+  // Left sidebar: one floating frosted column on tablet and desktop.
+  & .sidebar.left {
+    @media all and not ($mobile) {
+      @include frost(var(--vg-r-lg), var(--vg-glass), 1.1rem 0.15rem 1.1rem 1.1rem);
+      // frost() sets `relative`; the column stays in view as Quartz intends.
+      position: sticky;
+      &[data-sidebar-mode="static"] {
+        position: relative;
+      }
+      padding: 2.4rem 1.5rem 1.8rem 2.35rem;
+      gap: 1.4rem;
+    }
+    // Phone: a sticky glass header bar.
+    @media all and ($mobile) {
+      @include frost(0 0 20px 20px, var(--vg-glass-strong));
+      position: sticky;
+      top: 0;
+      z-index: 20;
+      margin: 0 -1rem;
+      padding: 0.65rem 1rem;
+      gap: 0.5rem;
+    }
+  }
+
+  // Right sidebar: each widget is its own frosted card.
+  & .sidebar.right {
+    @media all and ($desktop) {
+      padding: 1.1rem 1.1rem 1.1rem 0.15rem;
+      gap: 1rem;
+    }
+    @media all and not ($desktop) {
+      gap: 1rem;
+      padding: 0.5rem 0 1.5rem;
+    }
+    & > .graph,
+    & > .toc,
+    & > .backlinks {
+      @include frost(var(--vg-r-md), var(--vg-glass));
+      box-sizing: border-box;
+      padding: 1rem 1.1rem 1.1rem;
+    }
+  }
+}
+
+footer {
+  color: var(--vg-muted);
+  opacity: 0.9;
+  & a {
+    color: var(--vg-link);
+  }
+}
+
+// ---- type -----------------------------------------------------------------------------------
+
+h1,
+h2,
+h3,
+h4,
+h5,
+h6,
+thead {
+  font-family: var(--headerFont);
+  color: var(--vg-text-strong);
+}
+
+.page-title {
+  margin: 0;
+  font-family: var(--headerFont);
+  font-weight: 800;
+  font-size: 1.65rem;
+  letter-spacing: -0.03em;
+  line-height: 1.1;
+  & a {
+    background: var(--vg-title-grad);
+    -webkit-background-clip: text;
+    background-clip: text;
+    color: transparent;
+    padding: 0;
+  }
+  // Phone header bar: the name stays on one line next to the buttons.
+  @media all and ($mobile) {
+    font-size: 1.3rem;
+    white-space: nowrap;
+    & a {
+      overflow-wrap: normal;
+    }
+  }
+}
+
+h1.article-title {
+  margin: 0.35rem 0 1.1rem;
+  font-family: var(--headerFont);
+  font-weight: 800;
+  font-size: clamp(2rem, 1.3rem + 2.2vw, 2.9rem);
+  line-height: 1.08;
+  letter-spacing: -0.035em;
+  text-wrap: balance;
+  background: var(--vg-title-grad);
+  -webkit-background-clip: text;
+  background-clip: text;
+  color: transparent;
+  padding-bottom: 0.08em;
+}
+
+article {
+  color: var(--vg-text);
+  font-size: 1.02rem;
+  line-height: 1.75;
+
+  & p,
+  & li {
+    line-height: 1.75;
+  }
+
+  & p > strong,
+  & li > strong,
+  & strong {
+    color: var(--vg-text-strong);
+    font-weight: 650;
+  }
+
+  & h2 {
+    font-size: 1.6rem;
+    font-weight: 700;
+    letter-spacing: -0.022em;
+    line-height: 1.25;
+    margin: 2.6rem 0 1rem;
+  }
+
+  & h3 {
+    font-size: 1.2rem;
+    font-weight: 700;
+    letter-spacing: -0.012em;
+    line-height: 1.35;
+    margin: 2.1rem 0 0.85rem;
+    display: flex;
+    align-items: center;
+    gap: 0.65rem;
+    &::before {
+      content: "";
+      flex: none;
+      width: 4px;
+      height: 1.05em;
+      border-radius: 4px;
+      background: linear-gradient(var(--vg-ir), var(--vg-deep));
+      box-shadow: 0 0 12px color-mix(in srgb, var(--vg-ir) 55%, transparent);
+    }
+  }
+
+  & h4 {
+    font-size: 1.05rem;
+    font-weight: 700;
+  }
+
+  // Heading anchors: quiet until the heading is hovered.
+  & :is(h1, h2, h3, h4, h5, h6) > a[href^="#"] {
+    opacity: 0;
+    margin-left: 0.4rem;
+    background: none !important;
+    color: var(--vg-muted) !important;
+    transition: opacity 0.25s ease;
+  }
+  & :is(h1, h2, h3, h4, h5, h6):hover > a[href^="#"] {
+    opacity: 1;
+  }
+
+  // Links: no highlight box; an underline that grows on hover. The topic map and Related chips
+  // style their own links (qa-cards plugin).
+  & a.internal:not(.ti-link, .related-chips a),
+  & a.external:not(.related-chips a) {
+    color: var(--vg-link);
+    background-color: transparent;
+    padding: 0;
+    border-radius: 0;
+    background-image: linear-gradient(currentColor, currentColor);
+    background-repeat: no-repeat;
+    background-position: 0 100%;
+    background-size: 0% 1.5px;
+    transition:
+      background-size 0.35s var(--vg-ease),
+      color 0.2s ease;
+    &:hover {
+      color: var(--vg-link-hover);
+      background-size: 100% 1.5px;
+    }
+  }
+
+  & hr {
+    border: 0;
+    height: 1px;
+    margin: 2.2rem 0;
+    background: linear-gradient(90deg, transparent, var(--vg-line) 15%, var(--vg-line) 85%, transparent);
+  }
+
+  & ul:not(.qa-list, .related-chips, .ti-qs) > li::marker,
+  & ol:not(.qa-list, .ti-qs) > li::marker {
+    color: var(--vg-deep);
+  }
+}
+
+// ---- header area: breadcrumbs, meta chips, properties ----------------------------------------
+
+.breadcrumb-container {
+  margin: 0 0 0.4rem;
+  gap: 0.35rem;
+  & .breadcrumb-element {
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--vg-muted);
+    & a {
+      display: inline-block;
+      padding: 0.28rem 0.7rem;
+      border-radius: 999px;
+      color: var(--vg-text);
+      background: var(--vg-seg);
+      box-shadow: inset 0 0 0 1px var(--vg-seg-line);
+      transition:
+        background-color 0.25s ease,
+        color 0.25s ease;
+      &:hover {
+        color: var(--vg-text-strong);
+        background: var(--vg-hover);
+      }
+    }
+    & p {
+      color: var(--vg-faint);
+    }
+  }
+}
+
+.content-meta {
+  display: flex;
+  flex-wrap: wrap;
+  gap: 0.5rem;
+  margin: 0.2rem 0 1.4rem;
+  color: var(--vg-muted);
+  font-size: 0.8rem;
+  font-weight: 600;
+  &[show-comma="true"] > :not(:last-child)::after {
+    content: none;
+  }
+  & > * {
+    display: inline-flex;
+    align-items: center;
+    gap: 0.45rem;
+    padding: 0.38rem 0.75rem;
+    border-radius: 999px;
+    color: var(--vg-text);
+    background: var(--vg-seg);
+    box-shadow: inset 0 0 0 1px var(--vg-seg-line);
+    &::before {
+      content: "";
+      width: 0.95em;
+      height: 0.95em;
+      flex: none;
+      background: currentColor;
+      opacity: 0.75;
+      -webkit-mask: var(--vg-ico) center / contain no-repeat;
+      mask: var(--vg-ico) center / contain no-repeat;
+    }
+  }
+  & > time {
+    --vg-ico: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><rect x='3' y='4' width='18' height='18' rx='3'/><path d='M16 2v4M8 2v4M3 10h18'/></svg>");
+  }
+  & > span {
+    --vg-ico: url("data:image/svg+xml;utf8,<svg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'><circle cx='12' cy='12' r='10'/><path d='M12 6v6l4 2'/></svg>");
+  }
+}
+
+details.note-properties {
+  margin: 0 0 1rem;
+  border: 0;
+  border-radius: var(--vg-r-sm);
+  background: var(--vg-tile-2);
+  box-shadow: inset 0 0 0 1px var(--vg-line);
+  overflow: hidden;
+  transition: background-color 0.3s ease;
+  & > summary.note-properties-header {
+    padding: 0.55rem 0.85rem;
+    font-family: var(--bodyFont);
+    font-size: 0.8rem;
+    font-weight: 600;
+    color: var(--vg-muted);
+    cursor: pointer;
+    list-style: none;
+    transition: color 0.2s ease;
+    &:hover {
+      color: var(--vg-text-strong);
+    }
+  }
+  &[open] {
+    background: var(--vg-tile);
+  }
+  & .metadata-content,
+  & .note-properties-row {
+    font-size: 0.85rem;
+  }
+  & .metadata-content {
+    padding: 0 0.85rem 0.6rem;
+  }
+}
+
+// ---- tiles on the sheet: tables, code, diagrams, callouts ------------------------------------
+
+article .table-container {
+  @include tile;
+  margin: 1.2rem 0 1.7rem;
+  overflow-x: auto;
+  &::before {
+    @include rim;
+  }
+  & > table {
+    margin: 0;
+  }
+}
+
+article table {
+  width: 100%;
+  border-collapse: separate;
+  border-spacing: 0;
+  margin: 0;
+  padding: 0;
+  font-size: 0.93rem;
+  @media all and ($mobile) {
+    min-width: 620px;
+  }
+  & th {
+    text-align: left;
+    padding: 0.85rem 1rem;
+    font-family: var(--bodyFont);
+    font-size: 0.72rem;
+    font-weight: 700;
+    line-height: 1.3;
+    letter-spacing: 0.08em;
+    text-transform: uppercase;
+    color: var(--vg-text-strong);
+    background: var(--vg-table-head);
+    border-bottom: 1px solid var(--vg-line);
+    white-space: nowrap;
+  }
+  & td {
+    padding: 0.8rem 1rem;
+    vertical-align: top;
+    line-height: 1.6;
+    color: var(--vg-text);
+    border-bottom: 1px solid var(--vg-line);
+  }
+  & tr {
+    border-bottom: 0;
+  }
+  & tbody tr {
+    transition: background-color 0.2s ease;
+    &:hover {
+      background: var(--vg-hover);
+    }
+    &:last-child td {
+      border-bottom: 0;
+    }
+  }
+  & td:first-child {
+    font-weight: 650;
+    color: var(--vg-text-strong);
+  }
+}
+
+article :not(pre) > code {
+  font-family: var(--codeFont);
+  font-size: 0.86em;
+  padding: 0.12em 0.42em;
+  border-radius: 6px;
+  color: var(--vg-text-strong);
+  background: var(--vg-code-bg);
+  box-shadow: inset 0 0 0 1px var(--vg-line);
+}
+
+article pre {
+  @include tile;
+  overflow: auto;
+  & > code {
+    background: transparent !important;
+  }
+}
+
+// Mermaid: a glass panel, drawn in the theme's colours.
+.mermaid,
+.mermaid-content {
+  --pele-bg: transparent;
+  --pele-fg: var(--vg-text-strong);
+  --pele-muted: var(--vg-muted);
+  --pele-line: var(--vg-muted);
+  --pele-surface: color-mix(in srgb, var(--vg-ir) 14%, var(--vg-tile));
+  --pele-surface-alt: color-mix(in srgb, var(--vg-deep) 16%, var(--vg-tile));
+  --pele-border: color-mix(in srgb, var(--vg-ir) 60%, transparent);
+  --pele-accent: var(--vg-deep);
+  --pele-critical: var(--vg-pink);
+  --pele-error: var(--vg-pink);
+  --pele-font: var(--bodyFont);
+}
+
+article .mermaid-diagram,
+article pre:has(> code.mermaid),
+article pre.mermaid {
+  @include tile(var(--vg-r-lg));
+  padding: 1.4rem 1.2rem;
+  margin: 1.2rem 0 1.7rem;
+  background:
+    radial-gradient(120% 90% at 0% 0%, var(--vg-ir-soft), transparent 55%),
+    radial-gradient(120% 90% at 100% 100%, var(--vg-deep-soft), transparent 55%),
+    var(--vg-tile);
+  & svg {
+    max-width: 100%;
+    height: auto;
+  }
+}
+
+.expand-button {
+  border-radius: 10px;
+  border-color: var(--vg-line) !important;
+  background: var(--vg-glass-strong) !important;
+  color: var(--vg-text) !important;
+}
+
+// Diagram controls: the expand button and the zoom group side by side in the top-right corner.
+// The expand button is placed in .mermaid-diagram; the zoom group in div.mermaid, which sits
+// inside the panel's padding (1.4rem top, 1.2rem right): the offsets below line the two up.
+article .mermaid-diagram {
+  & > .expand-button {
+    top: 0.85rem;
+    right: 0.85rem;
+    width: 2rem;
+    height: 2rem;
+    padding: 0;
+    display: grid;
+    place-items: center;
+    border: 0 !important;
+    border-radius: 999px;
+    box-shadow:
+      inset 0 0 0 1px var(--vg-seg-line),
+      0 6px 16px -10px rgba(0, 0, 0, 0.45);
+    opacity: 0.6;
+    transition:
+      opacity 0.25s ease,
+      color 0.25s ease;
+    &:hover {
+      color: var(--vg-text-strong) !important;
+    }
+  }
+  &:hover > .expand-button,
+  & > .expand-button:focus-visible {
+    opacity: 1;
+  }
+  // The zoom group is laid out by inline styles that read --pele-zoom-* (position) and
+  // --pele-radius; the rest of its inline look needs !important to change.
+  & .pele-zoom {
+    --pele-zoom-top: -0.55rem;
+    --pele-zoom-right: 2.05rem;
+    --pele-radius: 999px;
+    flex-direction: row !important;
+    gap: 2px;
+    padding: 2px;
+    border: 0 !important;
+    background: var(--vg-glass-strong) !important;
+    -webkit-backdrop-filter: blur(10px);
+    backdrop-filter: blur(10px);
+    box-shadow:
+      inset 0 0 0 1px var(--vg-seg-line),
+      0 6px 16px -10px rgba(0, 0, 0, 0.45);
+    opacity: 0.6;
+    transition: opacity 0.25s ease;
+    & button {
+      width: 1.75rem;
+      height: 1.75rem;
+      border-radius: 999px;
+      color: var(--vg-muted);
+      transition:
+        background-color 0.2s ease,
+        color 0.2s ease;
+      &:hover {
+        color: var(--vg-text-strong);
+        background: var(--vg-hover);
+      }
+    }
+  }
+  &:hover .pele-zoom,
+  & .pele-zoom:focus-within {
+    opacity: 1;
+  }
+}
+
+#mermaid-container {
+  background: var(--vg-overlay);
+  -webkit-backdrop-filter: blur(10px);
+  backdrop-filter: blur(10px);
+  & > #mermaid-space {
+    border: 0;
+    border-radius: var(--vg-r-lg);
+    background: var(--vg-glass-strong);
+    -webkit-backdrop-filter: blur(var(--vg-blur)) saturate(var(--vg-sat));
+    backdrop-filter: blur(var(--vg-blur)) saturate(var(--vg-sat));
+    box-shadow:
+      var(--vg-shadow-lg),
+      inset 0 0 0 1px var(--vg-line);
+  }
+}
+
+article .callout {
+  @include tile;
+  border: 0;
+  padding: 0.9rem 1.15rem;
+  margin: 1.2rem 0;
+  box-shadow:
+    var(--vg-shadow-tile),
+    inset 0 0 0 1px var(--vg-line),
+    inset 3px 0 0 var(--color, var(--vg-deep));
+  background:
+    linear-gradient(90deg, color-mix(in srgb, var(--color, var(--vg-deep)) 10%, transparent), transparent 60%),
+    var(--vg-tile);
+  & .callout-title {
+    font-family: var(--headerFont);
+    font-weight: 700;
+    color: var(--vg-text-strong);
+  }
+}
+
+article blockquote:not(.callout) {
+  margin: 1.2rem 0;
+  padding: 0.6rem 1.1rem;
+  border-left: 3px solid var(--vg-deep);
+  border-radius: 0 var(--vg-r-sm) var(--vg-r-sm) 0;
+  background: var(--vg-tile-2);
+}
+
+// ---- left sidebar: search, toolbar, explorer ------------------------------------------------
+
+.search > .search-button {
+  height: 2.4rem;
+  border: 0;
+  border-radius: 999px;
+  background: var(--vg-tile);
+  box-shadow: inset 0 0 0 1px var(--vg-line);
+  color: var(--vg-muted);
+  font-family: var(--bodyFont);
+  transition:
+    background-color 0.25s ease,
+    box-shadow 0.25s ease;
+  &:hover {
+    background: var(--vg-tile-hover);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--vg-ir) 45%, transparent),
+      0 8px 22px -12px var(--vg-ir);
+  }
+  // Narrow phones: a round icon button, so the header row fits.
+  @media (max-width: 480px) {
+    width: 2.4rem;
+    min-width: 2.4rem;
+    padding: 0;
+    justify-content: center;
+    & > p {
+      display: none;
+    }
+  }
+}
+
+// …kept next to the other toolbar buttons (its wrapper still grows to fill the row).
+@media (max-width: 480px) {
+  .search {
+    display: flex;
+    justify-content: flex-end;
+  }
+}
+
+.search > .search-container {
+  background: var(--vg-overlay);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+  & > .search-space {
+    border: 0;
+    border-radius: 22px;
+    background: var(--vg-glass-strong);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+    box-shadow:
+      var(--vg-shadow-lg),
+      inset 0 0 0 1px var(--vg-line),
+      inset 0 1px 0 var(--vg-inner);
+    & > input,
+    & .search-bar {
+      border-radius: 14px;
+      background: var(--vg-seg) !important;
+      border-color: var(--vg-line) !important;
+      color: var(--vg-text-strong);
+      font-family: var(--bodyFont);
+    }
+  }
+}
+
+.search .search-layout {
+  border-color: var(--vg-line) !important;
+  & .result-card {
+    border-radius: 12px;
+    border-color: var(--vg-line) !important;
+    transition: background-color 0.2s ease;
+  }
+  & .result-card:hover,
+  & .result-card:focus,
+  & .result-card.focus {
+    background: var(--vg-hover) !important;
+  }
+  & .highlight {
+    background: color-mix(in srgb, var(--vg-ir) 22%, transparent);
+    color: var(--vg-text-strong);
+    border-radius: 4px;
+  }
+}
+
+button.darkmode,
+button.readermode {
+  display: inline-grid;
+  place-items: center;
+  width: 2.4rem;
+  height: 2.4rem;
+  flex: none;
+  border-radius: 999px;
+  background: var(--vg-tile);
+  box-shadow: inset 0 0 0 1px var(--vg-line);
+  color: var(--vg-text);
+  transition:
+    background-color 0.25s ease,
+    transform 0.35s var(--vg-spring),
+    box-shadow 0.25s ease;
+  &:hover {
+    background: var(--vg-tile-hover);
+    transform: translateY(-1px) rotate(-8deg);
+    box-shadow:
+      inset 0 0 0 1px color-mix(in srgb, var(--vg-deep) 45%, transparent),
+      0 8px 20px -12px var(--vg-deep);
+  }
+  & svg {
+    fill: currentColor;
+  }
+}
+
+.explorer {
+  & button.title-button,
+  & button.desktop-explorer {
+    font-family: var(--headerFont);
+    color: var(--vg-text-strong);
+  }
+  & .explorer-content ul li > a {
+    display: block;
+    margin: 0.1rem 0;
+    padding: 0.32rem 0.65rem;
+    border-radius: 10px;
+    color: var(--vg-text);
+    font-weight: 500;
+    opacity: 1;
+    transition:
+      background-color 0.25s ease,
+      color 0.25s ease,
+      transform 0.3s var(--vg-ease);
+    &:hover {
+      color: var(--vg-text-strong);
+      background: var(--vg-hover);
+      transform: translateX(3px);
+    }
+    &.active {
+      color: var(--vg-text-strong);
+      font-weight: 650;
+      background: linear-gradient(90deg, var(--vg-ir-soft), var(--vg-deep-soft));
+      box-shadow: inset 0 0 0 1px var(--vg-line);
+    }
+  }
+  & .folder-container {
+    border-radius: 10px;
+    padding: 0.2rem 0.3rem;
+    transition: background-color 0.25s ease;
+    &:hover {
+      background: var(--vg-hover);
+    }
+    & div > a,
+    & div > button span {
+      font-family: var(--headerFont);
+      font-weight: 650;
+      color: var(--vg-text-strong);
+    }
+  }
+  & .folder-icon {
+    color: var(--vg-muted);
+  }
+  // Phone: the open explorer is a full-screen frosted sheet.
+  @media all and ($mobile) {
+    &:not(.collapsed) > .explorer-content {
+      background: var(--vg-glass-strong) !important;
+      -webkit-backdrop-filter: blur(var(--vg-blur)) saturate(var(--vg-sat));
+      backdrop-filter: blur(var(--vg-blur)) saturate(var(--vg-sat));
+    }
+  }
+}
+
+// The sheet is fixed inside the sticky header bar, whose layer would leave it under the
+// reading bar: lift the bar's column while the sheet is open.
+@media all and ($mobile) {
+  .sidebar.left:has(.explorer:not(.collapsed)) {
+    z-index: 1000 !important;
+  }
+}
+
+// ---- right sidebar: graph, contents, backlinks ----------------------------------------------
+
+.sidebar.right {
+  & h3,
+  & .toc-header h3,
+  & button.toc-header {
+    font-family: var(--headerFont);
+    font-size: 0.82rem;
+    font-weight: 700;
+    letter-spacing: 0.06em;
+    text-transform: uppercase;
+    color: var(--vg-muted);
+    margin: 0 0 0.6rem;
+  }
+}
+
+.graph > .graph-outer {
+  border: 0;
+  border-radius: var(--vg-r-sm);
+  background:
+    radial-gradient(80% 80% at 50% 50%, color-mix(in srgb, var(--vg-deep) 10%, transparent), transparent 70%),
+    var(--vg-tile-2);
+  box-shadow: inset 0 0 0 1px var(--vg-line);
+  overflow: hidden;
+}
+
+.graph-container {
+  height: 240px;
+}
+
+.graph > .graph-outer > .global-graph-icon {
+  color: var(--vg-muted);
+  border-radius: 8px;
+  transition:
+    color 0.2s ease,
+    background-color 0.2s ease;
+  &:hover {
+    color: var(--vg-text-strong);
+    background: var(--vg-hover);
+  }
+}
+
+// The global graph opens as a fixed overlay inside .graph, which frost() makes its own layer:
+// while it is open, lift the widget and its column over the page, the other widgets and the
+// reading bar. (The graph script sets an inline `z-index: 1` on the column when it opens.)
+.sidebar.right:has(> .graph > .global-graph-outer.active),
+.sidebar.right > .graph:has(> .global-graph-outer.active) {
+  z-index: 1000 !important;
+}
+
+.graph > .global-graph-outer {
+  background: var(--vg-overlay);
+  -webkit-backdrop-filter: blur(10px) saturate(140%);
+  backdrop-filter: blur(10px) saturate(140%);
+  & > .global-graph-container {
+    border: 0;
+    border-radius: var(--vg-r-lg);
+    background:
+      radial-gradient(70% 70% at 50% 50%, color-mix(in srgb, var(--vg-deep) 12%, transparent), transparent 70%),
+      var(--vg-glass-strong);
+    -webkit-backdrop-filter: blur(28px) saturate(180%);
+    backdrop-filter: blur(28px) saturate(180%);
+    box-shadow:
+      var(--vg-shadow-lg),
+      inset 0 0 0 1px var(--vg-line);
+  }
+}
+
+// The graph reads its colours from these (see @quartz-community/graph).
+.graph-view.color-fill {
+  color: var(--vg-graph-page);
+}
+.graph-view.color-fill-focused {
+  color: var(--vg-graph-current);
+}
+.graph-view.color-fill-tag {
+  color: var(--vg-graph-tag);
+}
+.graph-view.color-line {
+  color: var(--vg-graph-line);
+}
+.graph-view.color-line-highlight {
+  color: var(--vg-graph-page);
+}
+.graph-view.color-text {
+  color: var(--vg-text-strong);
+}
+
+.toc {
+  & .toc-content {
+    & li > a {
+      display: block;
+      margin: 0.05rem 0;
+      padding: 0.22rem 0.6rem;
+      border-radius: 8px;
+      border-left: 2px solid transparent;
+      color: var(--vg-muted);
+      font-weight: 500;
+      opacity: 1;
+      transition:
+        color 0.25s ease,
+        background-color 0.25s ease,
+        border-color 0.25s ease;
+      &:hover {
+        color: var(--vg-text-strong);
+        background: var(--vg-hover);
+      }
+      &.in-view {
+        color: var(--vg-text-strong);
+        border-left-color: var(--vg-ir);
+        background: linear-gradient(90deg, var(--vg-ir-soft), transparent);
+      }
+    }
+  }
+}
+
+.backlinks {
+  & > ul.overflow > li > a {
+    display: block;
+    padding: 0.3rem 0.6rem;
+    border-radius: 8px;
+    background: transparent;
+    color: var(--vg-text);
+    transition:
+      background-color 0.25s ease,
+      color 0.25s ease;
+    &:hover {
+      background: var(--vg-hover);
+      color: var(--vg-text-strong);
+    }
+  }
+}
+
+// ---- overlays: popovers, the SPA progress line ----------------------------------------------
+
+// Quartz animates the popover's opacity (and keeps the animation's end state), which stops a
+// backdrop blur from seeing the page: the preview gets an opaque surface so it stays readable.
+.popover > .popover-inner {
+  border: 0;
+  border-radius: 18px;
+  background: var(--vg-solid);
+  box-shadow:
+    var(--vg-shadow-lg),
+    inset 0 0 0 1px var(--vg-line),
+    inset 0 1px 0 var(--vg-inner);
+  color: var(--vg-text);
+}
+
+// 404 (minimal frame, no sidebars): a centred sheet instead of a full-width one.
+.page[data-frame="minimal"] > #quartz-body {
+  & .center.minimal {
+    box-sizing: border-box;
+    max-width: min(760px, calc(100vw - 2rem));
+    min-width: 0;
+    width: 100%;
+    margin: 14vh auto 1.5rem;
+  }
+  & footer {
+    max-width: min(760px, calc(100vw - 2rem));
+    width: 100%;
+    margin: 0 auto 2rem;
+    padding: 0 2.7rem;
+    box-sizing: border-box;
+  }
+}
+
+.navigation-progress {
+  height: 3px;
+  background: linear-gradient(90deg, var(--vg-ir), var(--vg-deep), var(--vg-pink));
+  box-shadow: 0 0 14px color-mix(in srgb, var(--vg-ir) 70%, transparent);
+}
+
+// Folder pages (the System Design hub lists its pages too).
+.page-listing {
+  & .section-li > .section {
+    padding: 0.55rem 0.8rem;
+    border-radius: var(--vg-r-sm);
+    transition: background-color 0.25s ease;
+    &:hover {
+      background: var(--vg-hover);
+    }
+  }
+}
+
+// The floating bar sits over the page bottom: keep the end of the page reachable.
+body:has(.qa-dock) {
+  padding-bottom: 6.5rem;
+}
+
+// ---- theme switch and motion preferences ----------------------------------------------------
+
+article .table-container,
+article pre,
+article .callout {
+  transition:
+    background-color 0.5s ease,
+    box-shadow 0.5s ease;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  body::before {
+    animation: none;
+  }
+  *,
+  *::before,
+  *::after {
+    transition-duration: 0.01ms !important;
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+  }
+}
+
+@media print {
+  body::before,
+  body::after {
+    display: none;
+  }
+  .page > #quartz-body .center::before,
+  .page > #quartz-body .center::after {
+    display: none;
+  }
+  .sidebar {
+    display: none !important;
+  }
+  h1.article-title {
+    color: #000;
+    background: none;
+  }
+}
