@@ -4,7 +4,16 @@ import assert from "node:assert/strict"
 import { mkdtempSync, mkdirSync, writeFileSync } from "node:fs"
 import { tmpdir } from "node:os"
 import path from "node:path"
-import { parseTopics, renderIndex, insertIndex, buildIndex, START, END } from "../topic-index.mjs"
+import {
+  parseTopics,
+  renderIndex,
+  insertIndex,
+  buildIndex,
+  linkLabel,
+  START,
+  END,
+} from "../topic-index.mjs"
+import { transformTree } from "../../plugins/qa-cards/dist/index.js"
 
 const page = (body, fm = "title: Caching") => `---\n${fm}\ndate: 2026-12-12\n---\n\n${body}\n`
 
@@ -77,33 +86,66 @@ test("reads a numeric order", () => {
   assert.equal(parseTopics(page("", "title: X\norder: soon")).order, undefined)
 })
 
-test("renders pages sorted by order, then title", () => {
+test("renders pages sorted by order, then title, with questions linked to their cards", () => {
   const md = renderIndex([
     { slug: "b", title: "Beta", categories: [] },
-    { slug: "a", title: "alpha", categories: [{ name: "C", questions: ["Q"] }] },
+    { slug: "a", title: "alpha", categories: [{ name: "C", questions: ["Q one?", "Q *two*"] }] },
     { slug: "z", title: "Zed", order: 1, categories: [{ name: null, questions: ["Top"] }] },
   ])
   assert.equal(
     md,
     [
+      '<div class="topic-index">',
+      "",
       "## [[01-System-Design/z|Zed]]",
       "",
-      "- Top",
+      "- [[01-System-Design/z#q-top|Top]]",
       "",
       "## [[01-System-Design/a|alpha]]",
       "",
       "- **C**",
-      "  - Q",
+      "  - [[01-System-Design/a#q-q-one|Q one?]]",
+      "  - [[01-System-Design/a#q-q-two|Q two]]",
       "",
       "## [[01-System-Design/b|Beta]]",
+      "",
+      "</div>",
+      "",
     ].join("\n"),
   )
 })
 
-test("a | in a title does not break the wikilink", () => {
+test("anchors restart per page and number repeats like the cards do", () => {
+  const md = renderIndex([
+    {
+      slug: "p",
+      title: "P",
+      categories: [
+        { name: "A", questions: ["Same?"] },
+        { name: "B", questions: ["Same?", "Other"] },
+      ],
+    },
+    { slug: "r", title: "R", categories: [{ name: null, questions: ["Same?"] }] },
+  ])
+  assert.match(md, /\[\[01-System-Design\/p#q-same\|Same\?\]\]/)
+  assert.match(md, /\[\[01-System-Design\/p#q-same-2\|Same\?\]\]/)
+  assert.match(md, /\[\[01-System-Design\/r#q-same\|Same\?\]\]/)
+})
+
+test("labels drop the characters a wikilink can't hold", () => {
   assert.match(
     renderIndex([{ slug: "s", title: "A | B", categories: [] }]),
     /\[\[01-System-Design\/s\|A \/ B\]\]/,
+  )
+  assert.equal(linkLabel("C# [beta] a|b `code`"), "C＃ (beta) a/b code")
+  const md = renderIndex([{ slug: "s", title: "S", categories: [{ name: null, questions: ["Why C#?"] }] }])
+  assert.match(md, /\[\[01-System-Design\/s#q-why-c\|Why C＃\?\]\]/)
+})
+
+test("the empty index still has the wrapper", () => {
+  assert.equal(
+    renderIndex([]),
+    ['<div class="topic-index">', "", "_No System Design pages yet._", "", "</div>", ""].join("\n"),
   )
 })
 
@@ -128,12 +170,40 @@ test("buildIndex reads the folder and skips index.md", () => {
   assert.equal(
     buildIndex(dir),
     [
+      '<div class="topic-index">',
+      "",
       "## [[01-System-Design/caching|Caching]]",
       "",
       "- **Basics**",
-      "  - What is a cache?",
+      "  - [[01-System-Design/caching#q-what-is-a-cache|What is a cache?]]",
       "",
       "## [[01-System-Design/untitled|untitled]]",
+      "",
+      "</div>",
+      "",
     ].join("\n"),
   )
+})
+
+test("an index link and its card get the same anchor", () => {
+  // The card side, as the plugin builds it from the rendered title (smart quotes, no markup).
+  const el = (tagName, properties = {}, children = []) => ({ type: "element", tagName, properties, children })
+  const t = (value) => ({ type: "text", value })
+  const titleMd = 'Architectural `-ilities` and *real* "Tail at Scale" with max_conn'
+  const rendered = "Architectural -ilities and real “Tail at Scale” with max_conn"
+  const tree = el("root", {}, [
+    el("ul", {}, [
+      el("li", {}, [
+        el("strong", {}, [t(rendered)]),
+        el("ul", {}, [
+          el("li", {}, [el("strong", {}, [t("Interview Reference:")]), t(" a")]),
+          el("li", {}, [el("strong", {}, [t("Deep Dive:")]), t(" b")]),
+        ]),
+      ]),
+    ]),
+  ])
+  transformTree(tree)
+  const cardId = tree.children[0].children[0].properties.id
+  const md = renderIndex([{ slug: "s", title: "S", categories: [{ name: null, questions: [titleMd] }] }])
+  assert.match(md, new RegExp(`#${cardId}\\|`))
 })
