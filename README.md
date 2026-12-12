@@ -21,8 +21,11 @@ question shown as a card that opens on the short **Interview Reference** answer 
   becomes a pull request.
 - **Sveltia CMS Additions** on Cloudflare Workers (`additions/`) provides username/password sign-in,
   roles, entry locks and comments.
-- **Question cards** come from a local Quartz plugin (`plugins/qa-cards/`), and the **System Design
-  index** is written at deploy time by `scripts/topic-index.mjs`.
+- **Question cards**, the topic map and the floating **reading bar** (progress, time left and the
+  page-wide Interview Reference / Deep Dive switch) come from a local Quartz plugin
+  (`plugins/qa-cards/`). The **System Design index** is written at deploy time by
+  `scripts/topic-index.mjs`; each question links to its card.
+- The **glass theme** (light and dark) is plain CSS in `quartz/styles/custom.scss`.
 - The CMS's GitHub calls go through a Vercel function (`api/github.js`).
 - Nothing reaches `main` without the Owner's approval (GitHub ruleset + `CODEOWNERS`).
 

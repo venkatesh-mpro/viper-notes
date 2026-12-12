@@ -2,7 +2,7 @@
 
 | | |
 |---|---|
-| **Status** | 🔒 **FROZEN — v1.5** (changes only via §15 Change Control) |
+| **Status** | 🔒 **FROZEN — v1.6** (changes only via §15 Change Control) |
 | **Frozen on** | 2026-12-01 |
 | **Owner / sole approver** | GitHub `@venkatesh-mpro` ("Owner") |
 | **Public URL** | `https://viper-notes.vercel.app` |
@@ -164,7 +164,8 @@ sequenceDiagram
 | **AD-17** | **Admin-only build lint.** A lightweight CI check (front matter present, template headings present) runs on PRs. It is advisory in v1. | Catches malformed AI or bulk notes early, without blocking v1. |
 | **AD-18** | **Contributor credits are generated from Git history at build time** (`scripts/credits.mjs`, first step of the Vercel build). Every note ends with a Credits callout: "Created by" the author of the commit that added the file (renames followed) and "Edited by" everyone else who authored or co-authored a change. Bots and AI assistants are excluded, only display names are shown (never emails), and names are sanitized. A `credits:` list in front matter overrides the result (for example, for imported notes). If no author is found, it says "Written by the Viper Notes community". | Credit happens automatically, with nothing for Editors to remember and nothing to fake by hand. Git already records who made each change, because CMS saves are committed under the Editor's display name. |
 | **AD-19** | **The CMS calls GitHub through our own Vercel Function.** `config.yml` sets `api_root: https://viper-notes.vercel.app/gh/api/v3`; `vercel.json` rewrites `/gh/api/*` to `api/github.js`, which forwards to `api.github.com` and streams the reply back. It holds no secret: it forwards the Editor's short-lived Additions token, so GitHub still enforces the GitHub App's permissions and AD-07. It forwards only this repo's REST endpoints, `/graphql`, `/user` and repository invitations. Other `/gh/*` paths redirect to `github.com`, so the CMS's "view on GitHub" links work. Limits: a single save, including any upload, can't exceed Vercel's 4.5 MB request body; the browser still loads every note, so its memory use is about the same. Rollback: delete the `api_root` line. | The Owner wants the browser to talk only to our own site, with GitHub calls made from Vercel. |
-| **AD-20** | **Question cards and an auto-built System Design index.** A local Quartz transformer plugin, `plugins/qa-cards/` (plain ES-module JS, committed, no build step, no dependencies), turns every list item written as `- **Question**` with `**Interview Reference:**` and `**Deep Dive:**` (or `**Beginner Deep Dive:**`) sub-items into a card with two tabs, at build time, and adds one "Show all" switch per page. A ~3 KB inline script only handles clicks and arrow keys: the switch sets every card once, after which each card's tabs are independent; nothing is stored. Without JavaScript both answers show. Items that don't match are left as written. The plugin also turns leading non-breaking spaces into spaces before parsing (pasted indentation otherwise breaks nested lists). `scripts/topic-index.mjs`, the first Vercel build step, writes the System Design index between markers in `content/01-System-Design/index.md`: each page (ordered by optional front matter `order:`, then title), its `###` categories and question titles. Its output is never committed. | The Owner wants every question scannable as a card with a short and a long answer, and one page mapping all topics and questions, maintained without hand edits. Build-time cards avoid a flash of unstyled content and keep popovers and reader mode consistent. |
+| **AD-20** | **Question cards and an auto-built System Design index.** A local Quartz transformer plugin, `plugins/qa-cards/` (plain ES-module JS, committed, no build step, no dependencies), turns every list item written as `- **Question**` with `**Interview Reference:**` and `**Deep Dive:**` (or `**Beginner Deep Dive:**`) sub-items into a card with two tabs, at build time. Each card is numbered and has a stable anchor, `#q-<slug of the question>` (repeats get `-2`, `-3`). The page-wide switch is in the reading bar (AD-21): it sets every card once, after which each card's tabs are independent; nothing is stored. Without JavaScript both answers show. Items that don't match are left as written. The plugin also turns leading non-breaking spaces into spaces before parsing (pasted indentation otherwise breaks nested lists). `scripts/topic-index.mjs`, the first Vercel build step, writes the System Design index between markers in `content/01-System-Design/index.md`: each page (ordered by optional front matter `order:`, then title), its `###` categories and its questions, each a link to its card's anchor. The plugin draws that block as a topic map. Its output is never committed. | The Owner wants every question scannable as a card with a short and a long answer, and one page mapping all topics and questions, maintained without hand edits. Build-time cards avoid a flash of unstyled content and keep popovers and reader mode consistent. |
+| **AD-21** | **Glass theme, reading bar, honest reading time and quiet links to missing pages.** The site's look is our own theme in `quartz/styles/custom.scss` (the one file under `quartz/` we edit), on Quartz's base styles; the Obsidian theme plugin is off. Frosted panels over a slow aurora background, light and dark from one set of tokens; fonts Plus Jakarta Sans (headings, questions), Inter (text) and JetBrains Mono (code), from Quartz's font loader. Behaviour stays in `plugins/qa-cards/`: a floating **reading bar** at the bottom of a topic page shows how far you have read, which question is in view, the time left, and the page-wide **Interview Reference / Deep Dive** switch (keys **I** and **D**). The plugin counts the words of each answer and of the rest of the page at build time (200 words a minute, as Quartz does), so the reading time at the top and in the bar follows the answers being shown. A link to a page that doesn't exist yet becomes plain text (dotted underline, "Not written yet"), drops out of the page's links (graph, backlinks, search index), and a **Related** section left with no live link is removed. The note-properties box starts collapsed. The script is about 6 KB (2.5 KB gzipped), one cached file, and does nothing on pages without cards. | The Owner asked for an all-out glass redesign, a progress bar with the page-wide switch, index questions that open their card, reading time per view, a collapsed properties box, and no links to removed pages. Doing it in our CSS and plugin keeps Quartz itself unmodified and upgradeable. |
 
 ---
 
@@ -288,8 +289,10 @@ How the system behaves in each situation. *Verify* marks behaviour to confirm du
 | F-25 | Any change can be recovered from Git history. The repo can be downloaded as a `.zip`. |
 | F-26 | An advisory CI lint checks front matter and template headings on PRs. |
 | F-27 | Every note page ends with credits: who created it and who edited it, generated from Git history, with a front matter override (AD-18). |
-| F-28 | Every question written in the §9.3 Questions shape shows as a card with **Interview Reference** (selected on load) and **Deep Dive** tabs; one "Show all" switch per page sets every card at once, and each card's tabs stay independent (AD-20). |
-| F-29 | The System Design index page lists every System Design page with its `###` categories and question titles, rebuilt on every deploy (AD-20). |
+| F-28 | Every question written in the §9.3 Questions shape shows as a card with **Interview Reference** (selected on load) and **Deep Dive** tabs; the reading bar's switch sets every card at once, and each card's tabs stay independent (AD-20, AD-21). |
+| F-29 | The System Design index page lists every System Design page with its `###` categories and questions, rebuilt on every deploy; clicking a question opens its page at that card, which lights up briefly (AD-20). |
+| F-30 | A topic page has a floating reading bar: progress, the question in view, the time left, and the page-wide switch. The reading time at the top of the page and in the bar follows the answers being shown (AD-21). |
+| F-31 | A link to a page that doesn't exist yet shows as plain text and leaves the graph and backlinks; a Related section with no live link left is removed (AD-21). |
 
 ---
 
@@ -313,7 +316,7 @@ How the system behaves in each situation. *Verify* marks behaviour to confirm du
 │   └── robots.txt                       # Disallow: /admin
 ├── additions/                           # Sveltia CMS Additions Worker config (Wrangler)
 ├── api/github.js                        # CMS GitHub proxy (Vercel Function, AD-19)
-├── plugins/qa-cards/                    # Question cards (local Quartz plugin, AD-20)
+├── plugins/qa-cards/                    # Question cards, topic map, reading bar (local Quartz plugin, AD-20, AD-21)
 ├── scripts/
 │   ├── lint-notes.mjs                   # Advisory content lint (local + CI)
 │   ├── credits.mjs                      # Credits at build (AD-18)
@@ -326,6 +329,7 @@ How the system behaves in each situation. *Verify* marks behaviour to confirm du
 │   ├── CONTRIBUTING.md                  # Editor guide (non-technical)
 │   └── RUNBOOK.md                       # Owner operations
 ├── .env.example                         # Keys for the local, gitignored .env
+├── quartz/styles/custom.scss            # The glass theme (AD-21); the only file edited under quartz/
 ├── quartz.config.yaml
 ├── vercel.json                          # Build command, output dir, cleanUrls
 ├── package.json                         # Quartz 5.4.2, engines.node >= 22.22
@@ -414,7 +418,7 @@ flowchart LR
 | ID | Category | Requirement |
 |----|----------|-------------|
 | N-01 | Cost | $0 per month on free tiers. |
-| N-02 | Performance | Pages come from the CDN. First contentful paint is under 1.5 s on broadband. The question-card script (AD-20) is about 3 KB and does nothing on pages without cards. |
+| N-02 | Performance | Pages come from the CDN. First contentful paint is under 1.5 s on broadband. The question-card script (AD-20, AD-21) is about 6 KB (2.5 KB gzipped), one cached file, and does nothing on pages without cards. The theme is plain CSS (no theme plugin); blur effects are on a few large panels only. |
 | N-03 | Publish latency | A change is live within about 2 minutes of the Owner merging it. |
 | N-04 | Security | Owner-only merge gate enforced at GitHub. No long-lived tokens for Editors. Passwords handled by Additions. Secrets never committed. |
 | N-05 | Integrity | Nothing on `main` is unreviewed, except the Owner's own bypass pushes. |
@@ -500,3 +504,4 @@ These don't change the scope. They are configuration details to confirm against 
 | v1.3 | 2026-12-02 | Contributor credits at the end of every note (Owner's request): AD-18, F-27, a new acceptance criterion, and `node scripts/credits.mjs` added to the build command (AD-02, §10). |
 | v1.4 | 2026-12-12 | The CMS's GitHub calls go through a Vercel Function instead of straight from the browser (Owner's request): AD-19, §5.1 row, §10 row. |
 | v1.5 | 2026-12-12 | System Design only, question cards and an auto-built index (Owner's request): the other three domains and their notes removed (AD-09), AD-20, F-14, F-28, F-29, N-02, §9.1 layout and §9.3 template (TL;DR → Summary, new Questions section, optional `order`). |
+| v1.6 | 2026-12-12 | Glass redesign and reading bar (Owner's request): AD-21; AD-20, F-28 and F-29 updated (the bar replaces the inline switch, index questions link to their cards); F-30, F-31; N-02. |

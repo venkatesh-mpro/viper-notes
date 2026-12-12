@@ -81,7 +81,10 @@ this shape:
 - A question needs **both** answers to become a card. One with only one answer shows as a plain
   bullet, and the content check warns about it.
 - The categories and question titles also appear on the **System Design index** page
-  automatically. You never edit the index yourself.
+  automatically, and each question there opens its card. You never edit the index yourself.
+- Each card has its own link, made from the question's title: `…/<page>#q-<title in lowercase
+  with dashes>`, for example `#q-latency-vs-throughput-vs-bandwidth`. Hover a card and click
+  its link icon: the address bar then shows the card's link. Renaming a question changes its link.
 
 Keep each page to one topic.
 
@@ -94,7 +97,9 @@ Write the other note's title in double square brackets:
 [[database-sharding|Sharding]]      ← shows "Sharding" as the link text
 ```
 
-Links to notes that don't exist yet are fine. They show where a new note is needed.
+Links to notes that don't exist yet are fine: they show as plain text with a dotted underline
+("Not written yet") until the note exists, then become links by themselves. Under **Related**
+they are hidden until then.
 
 ### Diagrams
 

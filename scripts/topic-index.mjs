@@ -3,8 +3,10 @@
 //
 // Reads every page in content/01-System-Design/ (except index.md) and writes, between the
 // markers in content/01-System-Design/index.md, one section per page: a link to the page, its
-// `###` categories, and under each category the titles of its questions. A question is a list
-// item written as the question cards expect (plugins/qa-cards):
+// `###` categories, and under each category its questions, each linking straight to its card
+// (`#q-<slug>`, the anchor plugins/qa-cards gives the card; both use the plugin's `anchorIds`).
+// The block is wrapped in raw `<div class="topic-index">` lines, which the plugin turns into the
+// topic map (AD-21). A question is a list item written as the question cards expect:
 //
 //   - **The question**
 //     - **Interview Reference:** short answer
@@ -22,10 +24,22 @@
 import { readdirSync, readFileSync, writeFileSync } from "node:fs"
 import path from "node:path"
 import { pathToFileURL } from "node:url"
+import { anchorIds, markdownToText } from "../plugins/qa-cards/dist/index.js"
 
 export const FOLDER = "01-System-Design"
 export const START = "<!-- topic-index:start -->"
 export const END = "<!-- topic-index:end -->"
+export const OPEN = '<div class="topic-index">'
+export const CLOSE = "</div>"
+
+/** A wikilink label: plain text without the characters Quartz's wikilink syntax forbids. */
+export function linkLabel(md) {
+  return markdownToText(md)
+    .replace(/\|/g, "/")
+    .replace(/\[/g, "(")
+    .replace(/\]/g, ")")
+    .replace(/#/g, "＃")
+}
 
 const REF = /^\s*[-*+]\s+\*\*\s*interview reference\s*:?\s*\*\*\s*:?/i
 const DEEP = /^\s*[-*+]\s+\*\*\s*(?:beginner\s+)?deep dive\s*:?\s*\*\*\s*:?/i
@@ -134,27 +148,34 @@ export function sortPages(pages) {
 }
 
 /**
- * Render the index Markdown.
+ * Render the index Markdown: a raw `<div class="topic-index">` wrapper around one `##` link per
+ * page, its categories, and its questions linked to their cards. Blank lines around the wrapper
+ * lines keep the Markdown inside them parsed.
  * @param {{ slug: string, title: string, order?: number,
  *   categories: { name: string | null, questions: string[] }[] }[]} pages
  */
 export function renderIndex(pages) {
-  if (pages.length === 0) return "_No System Design pages yet._"
-  const out = []
+  const out = [OPEN, ""]
+  if (pages.length === 0) out.push("_No System Design pages yet._", "")
   for (const page of sortPages(pages)) {
-    const label = page.title.replace(/\|/g, "/").replace(/\]\]/g, "] ]")
-    out.push(`## [[${FOLDER}/${page.slug}|${label}]]`, "")
+    const target = `${FOLDER}/${page.slug}`
+    out.push(`## [[${target}|${linkLabel(page.title)}]]`, "")
+    const all = page.categories.flatMap((c) => c.questions)
+    const ids = anchorIds(all.map(markdownToText))
+    let i = 0
+    const link = (q) => `[[${target}#${ids[i++]}|${linkLabel(q)}]]`
     for (const c of page.categories) {
       if (c.name) {
         out.push(`- **${c.name}**`)
-        for (const q of c.questions) out.push(`  - ${q}`)
+        for (const q of c.questions) out.push(`  - ${link(q)}`)
       } else {
-        for (const q of c.questions) out.push(`- ${q}`)
+        for (const q of c.questions) out.push(`- ${link(q)}`)
       }
     }
     if (page.categories.length) out.push("")
   }
-  return out.join("\n").trimEnd()
+  out.push(CLOSE, "")
+  return out.join("\n")
 }
 
 /** Put `index` between the markers of `hub` (or append the block if the markers are missing). */
@@ -180,7 +201,7 @@ export function buildIndex(contentDir) {
   return renderIndex(pages)
 }
 
-if (import.meta.url === pathToFileURL(process.argv[1]).href) {
+if (process.argv[1] && import.meta.url === pathToFileURL(process.argv[1]).href) {
   const write = process.argv.includes("--write") || process.env.VERCEL === "1"
   const contentDir = path.join(process.cwd(), "content")
   const hubPath = path.join(contentDir, FOLDER, "index.md")
